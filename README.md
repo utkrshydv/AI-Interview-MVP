@@ -6,7 +6,7 @@ A resume-aware interview preparation prototype with three connected tools:
 2. **Grounded resume improvement** — section-specific before/after rewrites that never invent facts.
 3. **Interview practice** — resume-aware questions, speech or typed answers, and structured feedback.
 
-The frontend and backend are independently runnable and also containerized with Docker Compose.
+The frontend and backend are independently runnable as two local dev servers.
 
 ---
 
@@ -26,7 +26,6 @@ The frontend and backend are independently runnable and also containerized with 
 - **Backend:** FastAPI, Python 3.11, Pydantic Settings, Async OpenAI SDK, PyPDF2
 - **Frontend:** React 19, Vite 6, Axios, Web Speech API (`SpeechSynthesis` & `SpeechRecognition`)
 - **Testing:** Python `unittest` + FastAPI `TestClient`; Vitest + Testing Library + jsdom
-- **Containerization:** Docker & Docker Compose
 
 ---
 
@@ -34,7 +33,6 @@ The frontend and backend are independently runnable and also containerized with 
 
 ```text
 ai_interview_platform-main/
-├── docker-compose.yml
 ├── ai_interview_service/            # FastAPI backend
 │   ├── main.py                      # App factory, lifespan, CORS, routers
 │   ├── core/                        # config.py, logging.py, limits.py
@@ -84,7 +82,7 @@ Interactive docs are available at `http://localhost:8000/docs` when the backend 
 
 ## Environment Variables
 
-Backend (`ai_interview_service/.env` for manual runs, or root `.env` for Docker Compose):
+Backend (`ai_interview_service/.env`):
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -118,18 +116,9 @@ Any OpenAI-compatible API works (Groq, Google Gemini, OpenRouter, local Ollama, 
 
 ## Running the Application
 
-### Using Docker Compose
+### Running Locally
 
-Create a root `.env` from `.env.example`, set `OPENAI_API_KEY`, then:
-
-```bash
-docker compose up --build
-```
-
-- Frontend: http://localhost:5173
-- Backend docs: http://localhost:8000/docs
-
-### Running Manually
+Run the backend and frontend in separate terminals.
 
 **Backend:**
 ```bash

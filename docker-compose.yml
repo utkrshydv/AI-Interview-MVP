@@ -1,0 +1,37 @@
+services:
+  backend:
+    build: ./ai_interview_service
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./ai_interview_service:/app
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4.1-mini}
+      - 'CORS_ORIGINS=${CORS_ORIGINS:-["http://localhost:5173","http://localhost:3000"]}'
+      - MAX_JOB_DESCRIPTION_CHARS=${MAX_JOB_DESCRIPTION_CHARS:-12000}
+      - MAX_PROFILE_CHARS=${MAX_PROFILE_CHARS:-40000}
+      - AI_RATE_LIMIT_PER_MINUTE=${AI_RATE_LIMIT_PER_MINUTE:-60}
+      - AI_DAILY_CALL_LIMIT=${AI_DAILY_CALL_LIMIT:-300}
+      - TRUST_PROXY_HEADERS=${TRUST_PROXY_HEADERS:-false}
+    networks:
+      - interview-network
+
+  frontend:
+    build: ./ai_interview_frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_BASE_URL=${VITE_API_BASE_URL:-http://localhost:8000}
+    volumes:
+      - ./ai_interview_frontend:/app
+      - /app/node_modules
+    networks:
+      - interview-network
+    depends_on:
+      - backend
+
+networks:
+  interview-network:
+    driver: bridge

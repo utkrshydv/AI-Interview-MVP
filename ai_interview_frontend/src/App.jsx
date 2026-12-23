@@ -1,0 +1,208 @@
+import { useEffect, useState } from "react";
+import LandingPage from "./pages/LandingPage";
+import ProfileHub from "./pages/ProfileHub";
+import MatchPage from "./pages/MatchPage";
+import ImprovePage from "./pages/ImprovePage";
+import InterviewPage from "./pages/InterviewPage";
+import { DEMO_PROFILE } from "./data/demoProfile";
+import { createEmptyProfile, normalizeProfile } from "./utils/profile";
+
+const STORAGE_KEYS = {
+  profile: "ai_interview_profile",
+  jobDescription: "ai_interview_job_description",
+  isDemo: "ai_interview_is_demo",
+};
+
+const NAV_ITEMS = [
+  { id: "profile", label: "Profile" },
+  { id: "match", label: "Match" },
+  { id: "improve", label: "Improve" },
+  { id: "interview", label: "Interview" },
+];
+
+const readSession = (key) => {
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch (error) {
+    return null;
+  }
+};
+
+const writeSession = (key, value) => {
+  try {
+    if (value === null) {
+      window.sessionStorage.removeItem(key);
+    } else {
+      window.sessionStorage.setItem(key, value);
+    }
+  } catch (error) {
+    // Session storage may be unavailable (private mode / quota); state still works.
+  }
+};
+
+const loadInitialProfile = () => {
+  const raw = readSession(STORAGE_KEYS.profile);
+  if (!raw) {
+    return null;
+  }
+  try {
+    return normalizeProfile(JSON.parse(raw));
+  } catch (error) {
+    return null;
+  }
+};
+
+function App() {
+  const [profile, setProfile] = useState(loadInitialProfile);
+  const [jobDescription, setJobDescription] = useState(
+    () => readSession(STORAGE_KEYS.jobDescription) || ""
+  );
+  const [isDemo, setIsDemo] = useState(
+    () => readSession(STORAGE_KEYS.isDemo) === "true"
+  );
+  const [view, setView] = useState(profile ? "profile" : "landing");
+
+  useEffect(() => {
+    writeSession(
+      STORAGE_KEYS.profile,
+      profile ? JSON.stringify(profile) : null
+    );
+  }, [profile]);
+
+  useEffect(() => {
+    writeSession(STORAGE_KEYS.jobDescription, jobDescription || null);
+  }, [jobDescription]);
+
+  useEffect(() => {
+    writeSession(STORAGE_KEYS.isDemo, isDemo ? "true" : "false");
+  }, [isDemo]);
+
+  const handleProfileParsed = (nextProfile) => {
+    setProfile(nextProfile);
+    setIsDemo(false);
+    setJobDescription("");
+    setView("profile");
+  };
+
+  const handleLoadDemo = () => {
+    setProfile(normalizeProfile(DEMO_PROFILE) || createEmptyProfile());
+    setIsDemo(true);
+    setJobDescription("");
+    setView("profile");
+  };
+
+  const handleNavigate = (target) => {
+    if (target === "landing") {
+      setView("landing");
+      return;
+    }
+    if (!profile) {
+      setView("landing");
+      return;
+    }
+    setView(target);
+  };
+
+  const handleReset = () => {
+    setProfile(null);
+    setJobDescription("");
+    setIsDemo(false);
+    setView("landing");
+    writeSession(STORAGE_KEYS.profile, null);
+    writeSession(STORAGE_KEYS.jobDescription, null);
+    writeSession(STORAGE_KEYS.isDemo, null);
+  };
+
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <div className="app-header__inner">
+          <button
+            type="button"
+            className="brand"
+            onClick={() => handleNavigate("landing")}
+          >
+            AI Interview Platform
+          </button>
+
+          <nav className="app-nav" aria-label="Primary">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={view === item.id ? "is-active" : ""}
+                aria-current={view === item.id ? "page" : undefined}
+                disabled={!profile}
+                onClick={() => handleNavigate(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="app-header__actions">
+            {isDemo && <span className="badge badge--demo">Demo data</span>}
+            {profile && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--small"
+                onClick={handleReset}
+              >
+                Start over
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="app-main">
+        {view === "landing" && (
+          <LandingPage
+            onProfileParsed={handleProfileParsed}
+            onLoadDemo={handleLoadDemo}
+          />
+        )}
+
+        {view === "profile" && (
+          <ProfileHub
+            profile={profile}
+            onChange={setProfile}
+            isDemo={isDemo}
+            onNavigate={handleNavigate}
+          />
+        )}
+
+        {view === "match" && (
+          <MatchPage
+            profile={profile}
+            jobDescription={jobDescription}
+            onJobDescriptionChange={setJobDescription}
+          />
+        )}
+
+        {view === "improve" && (
+          <ImprovePage
+            profile={profile}
+            jobDescription={jobDescription}
+            onJobDescriptionChange={setJobDescription}
+          />
+        )}
+
+        {view === "interview" && (
+          <InterviewPage
+            profile={profile}
+            jobDescription={jobDescription}
+          />
+        )}
+      </main>
+
+      <footer className="app-footer">
+        Temporary browser-tab session storage · AI outputs are suggestions and
+        may need human review · Interview sessions are held in server memory
+        and may expire.
+      </footer>
+    </div>
+  );
+}
+
+export default App;

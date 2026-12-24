@@ -79,6 +79,15 @@ function App() {
     writeSession(STORAGE_KEYS.isDemo, isDemo ? "true" : "false");
   }, [isDemo]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    const previousBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    root.scrollTop = 0;
+    document.body.scrollTop = 0;
+    root.style.scrollBehavior = previousBehavior;
+  }, [view]);
+
   const handleProfileParsed = (nextProfile) => {
     setProfile(nextProfile);
     setIsDemo(false);

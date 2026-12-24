@@ -2,10 +2,10 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, test } from "vitest";
 import ProfileReview from "../components/ProfileReview";
-import { createEmptyProfile } from "../utils/profile";
+import { createEmptyProfile, normalizeProfile } from "../utils/profile";
 
 const Wrapper = ({ initial }) => {
-  const [profile, setProfile] = useState(initial);
+  const [profile, setProfile] = useState(() => normalizeProfile(initial));
   return <ProfileReview profile={profile} onChange={setProfile} />;
 };
 
@@ -27,15 +27,93 @@ describe("ProfileReview", () => {
     expect(skillsInput).toHaveValue("Python, SQL");
   });
 
-  test("adds and removes experience entries", () => {
-    render(<Wrapper initial={createEmptyProfile()} />);
+  test("adds new experience entries at the top and removes them", () => {
+    const initial = {
+      ...createEmptyProfile(),
+      experience: [
+        {
+          title: "Existing role",
+          company: "Acme",
+          start_date: "2024",
+          end_date: "2025",
+          bullets: [],
+        },
+      ],
+    };
+    render(<Wrapper initial={initial} />);
 
     fireEvent.click(screen.getByRole("button", { name: /add experience/i }));
-    expect(screen.getByLabelText("Experience 1 title")).toBeInTheDocument();
+    const titles = screen.getAllByLabelText(/Experience \d+ title/i);
+    expect(titles).toHaveLength(2);
+    expect(titles[0]).toHaveValue("");
+    expect(titles[1]).toHaveValue("Existing role");
 
     fireEvent.click(
       screen.getByRole("button", { name: /remove experience 1/i })
     );
-    expect(screen.queryByLabelText("Experience 1 title")).not.toBeInTheDocument();
+    expect(screen.getAllByLabelText(/Experience \d+ title/i)).toHaveLength(1);
+    expect(screen.getByLabelText("Experience 1 title")).toHaveValue(
+      "Existing role"
+    );
+  });
+
+  test("combines project description and bullets into one field", () => {
+    const initial = {
+      ...createEmptyProfile(),
+      projects: [
+        {
+          name: "Demo API",
+          description: "Builds APIs.",
+          tech: ["Python"],
+          bullets: ["Added tests.", "Wrote docs."],
+        },
+      ],
+    };
+    render(<Wrapper initial={initial} />);
+
+    expect(screen.queryByLabelText(/bullets/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Project 1 description")).toHaveValue(
+      "Builds APIs.\nAdded tests.\nWrote docs."
+    );
+
+    fireEvent.change(screen.getByLabelText("Project 1 description"), {
+      target: { value: "Combined project description" },
+    });
+    expect(screen.getByLabelText("Project 1 description")).toHaveValue(
+      "Combined project description"
+    );
+  });
+
+  test("shows college fields by default and switches to school fields", () => {
+    render(<Wrapper initial={createEmptyProfile()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /add education/i }));
+
+    expect(screen.getByLabelText("Education 1 degree")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Education 1 institution name")
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Education 1 start year")).toBeInTheDocument();
+    expect(screen.getByLabelText("Education 1 end year")).toBeInTheDocument();
+    expect(screen.getByLabelText("Education 1 CGPA")).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Education 1 education board")
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Education 1 level"), {
+      target: { value: "school" },
+    });
+
+    expect(screen.getByLabelText("Education 1 school name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Education 1 class")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Education 1 year of passing")
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Education 1 marks")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Education 1 education board")
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Education 1 degree")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Education 1 CGPA")).not.toBeInTheDocument();
   });
 });

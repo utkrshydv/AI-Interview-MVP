@@ -34,6 +34,11 @@ class MatchAnalysis(BaseModel):
     tips: list[TipStr] = Field(default_factory=list, max_length=10)
 
 
+class MultiMatchRequest(BaseModel):
+    profile: ResumeProfile
+    job_descriptions: list[str] = Field(default_factory=list)
+
+
 class MatchResponse(BaseModel):
     score: int = Field(ge=0, le=100)
     label: Literal["poor", "fair", "good", "strong"]
@@ -48,3 +53,11 @@ class MatchResponse(BaseModel):
     requirement_breakdown: list[RequirementEvidence] = Field(
         default_factory=list, max_length=25
     )
+
+
+class MultiMatchResult(MatchResponse):
+    job_description: str = ""
+
+
+class MultiMatchResponse(BaseModel):
+    results: list[MultiMatchResult] = Field(default_factory=list, max_length=5)

@@ -90,8 +90,11 @@ const ProfileReview = ({ profile, onChange }) => {
     onChange({ ...profile, [section]: next });
   };
 
-  const addEntry = (section, factory) => {
-    onChange({ ...profile, [section]: [...profile[section], factory()] });
+  const addEntry = (section, factory, prepend = false) => {
+    const nextEntries = prepend
+      ? [factory(), ...profile[section]]
+      : [...profile[section], factory()];
+    onChange({ ...profile, [section]: nextEntries });
   };
 
   const removeEntry = (section, index) => {
@@ -226,7 +229,7 @@ const ProfileReview = ({ profile, onChange }) => {
           <button
             type="button"
             className="btn btn--ghost btn--small"
-            onClick={() => addEntry("experience", createEmptyExperience)}
+            onClick={() => addEntry("experience", createEmptyExperience, true)}
           >
             Add experience
           </button>
@@ -332,7 +335,7 @@ const ProfileReview = ({ profile, onChange }) => {
           <button
             type="button"
             className="btn btn--ghost btn--small"
-            onClick={() => addEntry("education", createEmptyEducation)}
+            onClick={() => addEntry("education", createEmptyEducation, true)}
           >
             Add education
           </button>
@@ -340,88 +343,229 @@ const ProfileReview = ({ profile, onChange }) => {
         {profile.education.length === 0 && (
           <p className="hint">No education entries yet.</p>
         )}
-        {profile.education.map((entry, index) => (
-          <div className="entry-card" key={index}>
-            <div className="form-grid form-grid--two">
+        {profile.education.map((entry, index) => {
+          const isSchool = entry.education_level === "school";
+          return (
+            <div className="entry-card" key={index}>
               <div className="field">
                 <label>
                   <span className="field__label">
-                    Education {index + 1} degree
+                    Education {index + 1} level
                   </span>
-                  <input
-                    type="text"
-                    value={entry.degree}
+                  <select
+                    aria-label={`Education ${index + 1} level`}
+                    value={entry.education_level}
                     onChange={(event) =>
                       updateEntry("education", index, {
-                        degree: event.target.value,
+                        education_level: event.target.value,
                       })
                     }
-                    placeholder="Degree"
-                  />
+                  >
+                    <option value="school">School (Class 10th / 12th)</option>
+                    <option value="graduation">Graduation (Bachelor&apos;s)</option>
+                    <option value="post_graduation">
+                      Post Graduation (Master&apos;s)
+                    </option>
+                    <option value="diploma">Diploma</option>
+                    <option value="other">Other</option>
+                  </select>
                 </label>
               </div>
-              <div className="field">
-                <label>
-                  <span className="field__label">
-                    Education {index + 1} institution
-                  </span>
-                  <input
-                    type="text"
-                    value={entry.institution}
-                    onChange={(event) =>
-                      updateEntry("education", index, {
-                        institution: event.target.value,
-                      })
-                    }
-                    placeholder="Institution"
-                  />
-                </label>
-              </div>
-              <div className="field">
-                <label>
-                  <span className="field__label">
-                    Education {index + 1} dates
-                  </span>
-                  <input
-                    type="text"
-                    value={entry.dates}
-                    onChange={(event) =>
-                      updateEntry("education", index, {
-                        dates: event.target.value,
-                      })
-                    }
-                    placeholder="e.g. 2022 - 2026"
-                  />
-                </label>
-              </div>
-              <div className="field">
-                <label>
-                  <span className="field__label">
-                    Education {index + 1} details
-                  </span>
-                  <input
-                    type="text"
-                    value={entry.details}
-                    onChange={(event) =>
-                      updateEntry("education", index, {
-                        details: event.target.value,
-                      })
-                    }
-                    placeholder="Coursework, honours"
-                  />
-                </label>
-              </div>
+
+              {isSchool ? (
+                <div className="form-grid form-grid--two">
+                  <div className="field">
+                    <label>
+                      <span className="field__label">
+                        Education {index + 1} school name
+                      </span>
+                      <input
+                        type="text"
+                        value={entry.institution}
+                        onChange={(event) =>
+                          updateEntry("education", index, {
+                            institution: event.target.value,
+                          })
+                        }
+                        placeholder="School name"
+                      />
+                    </label>
+                  </div>
+                  <div className="field">
+                    <label>
+                      <span className="field__label">
+                        Education {index + 1} class
+                      </span>
+                      <select
+                        aria-label={`Education ${index + 1} class`}
+                        value={entry.school_class}
+                        onChange={(event) =>
+                          updateEntry("education", index, {
+                            school_class: event.target.value,
+                          })
+                        }
+                      >
+                        <option value="">Select class</option>
+                        <option value="10th">Class 10th</option>
+                        <option value="12th">Class 12th</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div className="field">
+                    <label>
+                      <span className="field__label">
+                        Education {index + 1} year of passing
+                      </span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={entry.passing_year}
+                        onChange={(event) =>
+                          updateEntry("education", index, {
+                            passing_year: event.target.value,
+                          })
+                        }
+                        placeholder="e.g. 2022"
+                      />
+                    </label>
+                  </div>
+                  <div className="field">
+                    <label>
+                      <span className="field__label">
+                        Education {index + 1} marks
+                      </span>
+                      <input
+                        type="text"
+                        value={entry.marks}
+                        onChange={(event) =>
+                          updateEntry("education", index, {
+                            marks: event.target.value,
+                          })
+                        }
+                        placeholder="e.g. 92% or 9.1 CGPA"
+                      />
+                    </label>
+                  </div>
+                  <div className="field">
+                    <label>
+                      <span className="field__label">
+                        Education {index + 1} education board
+                      </span>
+                      <input
+                        type="text"
+                        value={entry.board}
+                        onChange={(event) =>
+                          updateEntry("education", index, {
+                            board: event.target.value,
+                          })
+                        }
+                        placeholder="e.g. CBSE, ICSE, State Board"
+                      />
+                    </label>
+                  </div>
+                </div>
+              ) : (
+                <div className="form-grid form-grid--two">
+                  <div className="field">
+                    <label>
+                      <span className="field__label">
+                        Education {index + 1} degree
+                      </span>
+                      <input
+                        type="text"
+                        value={entry.degree}
+                        onChange={(event) =>
+                          updateEntry("education", index, {
+                            degree: event.target.value,
+                          })
+                        }
+                        placeholder="e.g. B.Tech in Computer Science"
+                      />
+                    </label>
+                  </div>
+                  <div className="field">
+                    <label>
+                      <span className="field__label">
+                        Education {index + 1} institution name
+                      </span>
+                      <input
+                        type="text"
+                        value={entry.institution}
+                        onChange={(event) =>
+                          updateEntry("education", index, {
+                            institution: event.target.value,
+                          })
+                        }
+                        placeholder="College / university name"
+                      />
+                    </label>
+                  </div>
+                  <div className="field">
+                    <label>
+                      <span className="field__label">
+                        Education {index + 1} start year
+                      </span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={entry.start_year}
+                        onChange={(event) =>
+                          updateEntry("education", index, {
+                            start_year: event.target.value,
+                          })
+                        }
+                        placeholder="e.g. 2022"
+                      />
+                    </label>
+                  </div>
+                  <div className="field">
+                    <label>
+                      <span className="field__label">
+                        Education {index + 1} end year
+                      </span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={entry.end_year}
+                        onChange={(event) =>
+                          updateEntry("education", index, {
+                            end_year: event.target.value,
+                          })
+                        }
+                        placeholder="e.g. 2026"
+                      />
+                    </label>
+                  </div>
+                  <div className="field">
+                    <label>
+                      <span className="field__label">
+                        Education {index + 1} CGPA
+                      </span>
+                      <input
+                        type="text"
+                        value={entry.cgpa}
+                        onChange={(event) =>
+                          updateEntry("education", index, {
+                            cgpa: event.target.value,
+                          })
+                        }
+                        placeholder="e.g. 8.5/10"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+              <button
+                type="button"
+                className="btn btn--ghost btn--small btn--danger-text"
+                onClick={() => removeEntry("education", index)}
+                aria-label={`Remove education ${index + 1}`}
+              >
+                Remove education
+              </button>
             </div>
-            <button
-              type="button"
-              className="btn btn--ghost btn--small btn--danger-text"
-              onClick={() => removeEntry("education", index)}
-              aria-label={`Remove education ${index + 1}`}
-            >
-              Remove education
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </section>
 
       <section className="form-section">
@@ -430,7 +574,7 @@ const ProfileReview = ({ profile, onChange }) => {
           <button
             type="button"
             className="btn btn--ghost btn--small"
-            onClick={() => addEntry("projects", createEmptyProject)}
+            onClick={() => addEntry("projects", createEmptyProject, true)}
           >
             Add project
           </button>
@@ -463,14 +607,14 @@ const ProfileReview = ({ profile, onChange }) => {
                   Project {index + 1} description
                 </span>
                 <textarea
-                  rows={2}
+                  rows={4}
                   value={entry.description}
                   onChange={(event) =>
                     updateEntry("projects", index, {
                       description: event.target.value,
                     })
                   }
-                  placeholder="What the project does"
+                  placeholder="Describe what the project does and its key features, highlights, or outcomes"
                 />
               </label>
             </div>
@@ -481,14 +625,6 @@ const ProfileReview = ({ profile, onChange }) => {
                 updateEntry("projects", index, { tech: next })
               }
               placeholder="Python, React"
-            />
-            <DraftLinesInput
-              label={`Project ${index + 1} bullets (one per line)`}
-              items={entry.bullets}
-              onChange={(next) =>
-                updateEntry("projects", index, { bullets: next })
-              }
-              placeholder="Describe what you built or learned"
             />
             <button
               type="button"

@@ -2,10 +2,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import MatchPage from "../pages/MatchPage";
-import { runMatch } from "../services/matchApi";
+import { runMatch, runMultipleMatches } from "../services/matchApi";
 
 vi.mock("../services/matchApi", () => ({
   runMatch: vi.fn(),
+  runMultipleMatches: vi.fn(),
 }));
 
 const PROFILE = {
@@ -92,6 +93,62 @@ describe("MatchPage", () => {
     expect(screen.getAllByText(/Not evidenced in your resume/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/How this score is calculated/i)).toBeInTheDocument();
     expect(screen.getByText(/Python experience/i)).toBeInTheDocument();
+  });
+
+  test("compares multiple job descriptions and switches detail view", async () => {
+    runMultipleMatches.mockResolvedValueOnce({
+      results: [
+        {
+          ...MATCH_RESULT,
+          job_description: "First Role\nPython and Docker",
+          score: 72,
+          label: "good",
+          strengths: ["First role strength"],
+        },
+        {
+          ...MATCH_RESULT,
+          job_description: "Second Role\nSQL",
+          score: 40,
+          label: "fair",
+          strengths: ["Second role strength"],
+        },
+      ],
+    });
+    render(<MatchWrapper />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /use sample job description/i })
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /add another job description/i })
+    );
+    fireEvent.change(screen.getByLabelText("Job description 2"), {
+      target: { value: "Data Engineer\nSQL and Docker" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /compare 2 jobs/i }));
+
+    await waitFor(() => {
+      expect(runMultipleMatches).toHaveBeenCalledWith({
+        profile: PROFILE,
+        jobDescriptions: [
+          expect.stringContaining("Junior Backend Engineer"),
+          "Data Engineer\nSQL and Docker",
+        ],
+      });
+    });
+
+    expect(
+      await screen.findByRole("heading", { name: /job comparison/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /view details for first role/i })
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("First role strength")).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /view details for second role/i })
+    );
+    expect(await screen.findByText("Second role strength")).toBeInTheDocument();
   });
 
   test("shows an error message when matching fails", async () => {

@@ -9,9 +9,16 @@ const SECTION_LABELS = {
   skills: "Skills",
 };
 
-const ImprovementSuggestion = ({ suggestion }) => {
+const ImprovementSuggestion = ({ suggestion, onApply }) => {
   const [copyStatus, setCopyStatus] = useState("");
+  const [applyStatus, setApplyStatus] = useState("");
   const canCopy = Boolean(suggestion.after && suggestion.after.trim());
+  const canApply = Boolean(
+    onApply &&
+      !suggestion.needs_user_input &&
+      suggestion.before?.trim() &&
+      suggestion.after?.trim()
+  );
 
   const handleCopy = async () => {
     try {
@@ -21,6 +28,14 @@ const ImprovementSuggestion = ({ suggestion }) => {
       setCopyStatus("Copy failed");
     }
     setTimeout(() => setCopyStatus(""), 2000);
+  };
+
+  const handleApply = () => {
+    if (!canApply) {
+      return;
+    }
+    const applied = onApply(suggestion);
+    setApplyStatus(applied ? "applied" : "failed");
   };
 
   return (
@@ -63,14 +78,34 @@ const ImprovementSuggestion = ({ suggestion }) => {
         <div className="diff-block diff-block--after">
           <span className="diff-block__label">Suggested rewrite</span>
           <p>{suggestion.after}</p>
-          {canCopy && (
-            <button
-              type="button"
-              className="btn btn--ghost btn--small"
-              onClick={handleCopy}
-            >
-              {copyStatus || "Copy rewrite"}
-            </button>
+          <div className="button-row">
+            {canCopy && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--small"
+                onClick={handleCopy}
+              >
+                {copyStatus || "Copy rewrite"}
+              </button>
+            )}
+            {canApply && (
+              <button
+                type="button"
+                className="btn btn--secondary btn--small"
+                onClick={handleApply}
+                disabled={applyStatus === "applied"}
+              >
+                {applyStatus === "applied"
+                  ? "Applied to profile"
+                  : "Apply to profile"}
+              </button>
+            )}
+          </div>
+          {applyStatus === "failed" && (
+            <p className="hint" role="status">
+              Could not apply this automatically. Copy the rewrite and paste it
+              into your profile instead.
+            </p>
           )}
         </div>
       )}

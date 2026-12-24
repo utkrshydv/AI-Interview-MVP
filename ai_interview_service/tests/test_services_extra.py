@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from fastapi import HTTPException
 
@@ -138,6 +138,54 @@ class ResumeServiceUnitTests(unittest.TestCase):
         self.assertEqual(
             derive_job_title("# Backend Intern\nWe need Python"), "Backend Intern"
         )
+
+    def test_education_details_accepts_list_from_ai(self) -> None:
+        profile = ResumeProfile.model_validate(
+            {
+                "education": [
+                    {
+                        "degree": "BSc Computer Science",
+                        "details": ["GPA 3.8", "Coursework in databases"],
+                    }
+                ]
+            }
+        )
+        self.assertEqual(
+            profile.education[0].details,
+            "GPA 3.8; Coursework in databases",
+        )
+
+    def test_education_levels_and_fields_are_normalized_and_formatted(self) -> None:
+        profile = ResumeProfile.model_validate(
+            {
+                "education": [
+                    {
+                        "education_level": "Bachelor's",
+                        "degree": "B.Tech Computer Science",
+                        "institution": "Example College",
+                        "start_year": "2021",
+                        "end_year": "2025",
+                        "cgpa": "8.7/10",
+                    },
+                    {
+                        "education_level": "school",
+                        "institution": "Example School",
+                        "school_class": "class 12",
+                        "passing_year": "2021",
+                        "marks": "92%",
+                        "board": "CBSE",
+                    },
+                ]
+            }
+        )
+        self.assertEqual(profile.education[0].education_level, "graduation")
+        self.assertEqual(profile.education[1].school_class, "12th")
+
+        sanitized = sanitize_profile(profile)
+        self.assertEqual(len(sanitized.education), 2)
+        text = format_profile_as_text(sanitized)
+        self.assertIn("B.Tech Computer Science | Example College | 2021 - 2025 | 8.7/10", text)
+        self.assertIn("Example School | 12th | 2021 | 92% | CBSE", text)
 
 
 class FakeImproveAI:
@@ -284,6 +332,39 @@ class AIClientParsingTests(unittest.TestCase):
             InterviewAIClient._parse_json("[1, 2, 3]")
         with self.assertRaises(Exception):
             InterviewAIClient._parse_json("")
+
+
+class AIClientSchemaRetryTests(unittest.IsolatedAsyncioTestCase):
+    async def test_retries_once_when_schema_validation_fails(self) -> None:
+        from pydantic import BaseModel
+
+        class Payload(BaseModel):
+            value: int
+
+        client = InterviewAIClient(api_key="", model="test-model")
+        client._complete_json = AsyncMock(
+            side_effect=[{"value": "not-an-int"}, {"value": "7"}]
+        )
+
+        result = await client._complete_structured("prompt", Payload)
+
+        self.assertEqual(result.value, 7)
+        self.assertEqual(client._complete_json.await_count, 2)
+
+    async def test_raises_502_after_repeated_schema_failures(self) -> None:
+        from pydantic import BaseModel
+
+        class Payload(BaseModel):
+            value: int
+
+        client = InterviewAIClient(api_key="", model="test-model")
+        client._complete_json = AsyncMock(return_value={"value": "bad"})
+
+        with self.assertRaises(HTTPException) as ctx:
+            await client._complete_structured("prompt", Payload)
+
+        self.assertEqual(ctx.exception.status_code, 502)
+        self.assertEqual(client._complete_json.await_count, 2)
 
 
 if __name__ == "__main__":

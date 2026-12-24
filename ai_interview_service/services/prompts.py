@@ -41,7 +41,10 @@ Rules:
 - Keep dates as written text; do not normalise or convert them.
 - Keep arrays concise: skills as individual items; bullets as individual strings without leading bullet markers.
 - Output a valid JSON object with exactly these keys:
-  "name" (string), "email" (string), "phone" (string), "links" (array), "summary" (string), "skills" (array of strings), "experience" (array of objects with "title", "company", "start_date", "end_date", "bullets"), "education" (array of objects with "degree", "institution", "dates", "details"), "projects" (array of objects with "name", "description", "tech", "bullets"), "certifications" (array of strings).
+  "name" (string), "email" (string), "phone" (string), "links" (array of objects with "type" and "url"), "summary" (string), "skills" (array of strings), "experience" (array of objects with "title" (string), "company" (string), "start_date" (string), "end_date" (string), "bullets" (array of strings)), "education" (array of objects with "education_level" ("school"|"graduation"|"post_graduation"|"diploma"|"other"), "degree" (string), "institution" (string), "start_year" (string), "end_year" (string), "cgpa" (string), "school_class" ("10th"|"12th"|""), "passing_year" (string), "marks" (string), "board" (string), "details" (string)), "projects" (array of objects with "name" (string), "description" (string), "tech" (array of strings)), "certifications" (array of strings).
+- For education: use "education_level": "school" for class 10th/12th entries, filling "institution" (school name), "school_class" ("10th" or "12th"), "passing_year", "marks", and "board". Use "education_level": "graduation", "post_graduation", "diploma", or "other" for college-level entries, filling "degree", "institution", "start_year", "end_year", and "cgpa". Leave irrelevant fields as "".
+- For projects: combine the project description and all highlights/achievements into the single "description" string (one item per line if helpful); do not separate achievements into another field.
+- Every "details", "description", "summary", and similar text field must be a single string, never an array.
 """.strip()
 
 
@@ -94,6 +97,7 @@ You are a resume improvement editor. Suggest concrete, truthful improvements to 
 Rules:
 - Return up to 8 suggestions ordered from highest to lowest priority.
 - "section" must be one of: "summary", "experience", "education", "projects", "skills".
+- For "projects", the combined description string contains both the project summary and its highlights; suggest one concrete rewrite of that string when useful.
 - "before" must be copied character-for-character from the declared section of the profile. If that section is empty or missing, set "before" to "" and set "needs_user_input" to true.
 - "after" must be a concrete rewrite using ONLY facts present in the profile. Never invent or add metrics, numbers, results, responsibilities, tools, technologies, dates, companies, or qualifications that are not in the profile. Do not introduce numbers that do not already appear in the relevant section.
 - When a meaningful improvement requires information missing from the profile, set "needs_user_input": true, provide a focused "follow_up_question", and leave "after" as "" instead of fabricating detail.

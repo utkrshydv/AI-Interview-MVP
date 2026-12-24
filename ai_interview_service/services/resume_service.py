@@ -85,12 +85,32 @@ def sanitize_profile(profile: ResumeProfile) -> ResumeProfile:
     education: list[EducationEntry] = []
     for entry in profile.education:
         cleaned = EducationEntry(
+            education_level=entry.education_level,
             degree=_clean_text(entry.degree),
             institution=_clean_text(entry.institution),
+            start_year=_clean_text(entry.start_year),
+            end_year=_clean_text(entry.end_year),
+            cgpa=_clean_text(entry.cgpa),
+            school_class=entry.school_class,
+            passing_year=_clean_text(entry.passing_year),
+            marks=_clean_text(entry.marks),
+            board=_clean_text(entry.board),
             dates=_clean_text(entry.dates),
             details=_clean_text(entry.details),
         )
-        if cleaned.degree or cleaned.institution or cleaned.details:
+        if (
+            cleaned.degree
+            or cleaned.institution
+            or cleaned.start_year
+            or cleaned.end_year
+            or cleaned.cgpa
+            or cleaned.school_class
+            or cleaned.passing_year
+            or cleaned.marks
+            or cleaned.board
+            or cleaned.dates
+            or cleaned.details
+        ):
             education.append(cleaned)
 
     projects: list[ProjectEntry] = []
@@ -162,11 +182,27 @@ def format_profile_as_text(profile: ResumeProfile) -> str:
     if profile.education:
         lines = ["Education:"]
         for entry in profile.education:
-            header = " | ".join(
-                part
-                for part in (entry.degree, entry.institution, entry.dates)
-                if part
-            )
+            if entry.education_level == "school":
+                parts = (
+                    entry.institution,
+                    entry.school_class,
+                    entry.passing_year,
+                    entry.marks,
+                    entry.board,
+                )
+            else:
+                duration = entry.dates or " - ".join(
+                    part
+                    for part in (entry.start_year, entry.end_year)
+                    if part
+                )
+                parts = (
+                    entry.degree,
+                    entry.institution,
+                    duration,
+                    entry.cgpa,
+                )
+            header = " | ".join(part for part in parts if part)
             if header:
                 lines.append(header)
             if entry.details:

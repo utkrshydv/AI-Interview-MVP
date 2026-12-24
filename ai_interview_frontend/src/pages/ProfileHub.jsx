@@ -79,6 +79,14 @@ const ProfileHub = ({ profile, onChange, isDemo, onNavigate }) => {
           <button
             type="button"
             className="tool-card"
+            onClick={() => onNavigate("preview")}
+          >
+            <strong>Preview your resume</strong>
+            <span>Review the clean layout. Export options coming soon.</span>
+          </button>
+          <button
+            type="button"
+            className="tool-card"
             onClick={() => onNavigate("interview")}
           >
             <strong>Practise an interview</strong>

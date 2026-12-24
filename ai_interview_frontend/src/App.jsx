@@ -3,6 +3,7 @@ import LandingPage from "./pages/LandingPage";
 import ProfileHub from "./pages/ProfileHub";
 import MatchPage from "./pages/MatchPage";
 import ImprovePage from "./pages/ImprovePage";
+import PreviewPage from "./pages/PreviewPage";
 import InterviewPage from "./pages/InterviewPage";
 import { DEMO_PROFILE } from "./data/demoProfile";
 import { createEmptyProfile, normalizeProfile } from "./utils/profile";
@@ -17,6 +18,7 @@ const NAV_ITEMS = [
   { id: "profile", label: "Profile" },
   { id: "match", label: "Match" },
   { id: "improve", label: "Improve" },
+  { id: "preview", label: "Preview" },
   { id: "interview", label: "Interview" },
 ];
 
@@ -185,8 +187,11 @@ function App() {
             profile={profile}
             jobDescription={jobDescription}
             onJobDescriptionChange={setJobDescription}
+            onApplySuggestion={setProfile}
           />
         )}
+
+        {view === "preview" && <PreviewPage profile={profile} />}
 
         {view === "interview" && (
           <InterviewPage

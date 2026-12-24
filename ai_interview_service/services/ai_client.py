@@ -105,18 +105,22 @@ class InterviewAIClient:
         if json_mode:
             params["response_format"] = {"type": "json_object"}
 
-        for attempt in range(2):
+        retry_delays = (0.5, 1.5)
+        for attempt in range(len(retry_delays) + 1):
             try:
                 response = await self._get_client().chat.completions.create(**params)
                 return response.choices[0].message.content or ""
             except (APITimeoutError, APIConnectionError):
-                if attempt == 0:
-                    await asyncio.sleep(0.5)
+                if attempt < len(retry_delays):
+                    await asyncio.sleep(retry_delays[attempt])
                     continue
                 raise
             except APIStatusError as exc:
-                if exc.status_code in _TRANSIENT_STATUS_CODES and attempt == 0:
-                    await asyncio.sleep(0.5)
+                if (
+                    exc.status_code in _TRANSIENT_STATUS_CODES
+                    and attempt < len(retry_delays)
+                ):
+                    await asyncio.sleep(retry_delays[attempt])
                     continue
                 raise
         raise RuntimeError("Unreachable retry loop exit")
@@ -188,18 +192,28 @@ class InterviewAIClient:
             ) from exc
 
     async def _complete_structured(self, system_prompt: str, model_cls: type):
-        data = await self._complete_json(system_prompt)
-        try:
-            return model_cls.model_validate(data)
-        except ValidationError as exc:
-            logger.error(
-                "AI response failed schema validation with %s error(s).",
-                exc.error_count(),
-            )
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail="AI service returned an unexpected response. Please try again.",
-            ) from exc
+        last_error: Optional[ValidationError] = None
+        for attempt in range(2):
+            data = await self._complete_json(system_prompt)
+            try:
+                return model_cls.model_validate(data)
+            except ValidationError as exc:
+                last_error = exc
+                logger.error(
+                    "AI response failed schema validation with %s error(s)%s.",
+                    exc.error_count(),
+                    " (retrying once)" if attempt == 0 else "",
+                )
+                for error in exc.errors():
+                    logger.debug(
+                        "Schema validation failure at %s: %s",
+                        list(error.get("loc", ())),
+                        error.get("type"),
+                    )
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="AI service returned an unexpected response. Please try again.",
+        ) from last_error
 
     async def parse_resume(self, resume_text: str) -> ResumeProfile:
         """Parse resume text into a validated ResumeProfile."""

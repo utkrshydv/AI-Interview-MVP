@@ -31,7 +31,20 @@ def _section_texts(profile: ResumeProfile) -> dict[str, str]:
     education_parts: list[str] = []
     for entry in profile.education:
         education_parts.extend(
-            [entry.degree, entry.institution, entry.dates, entry.details]
+            [
+                entry.education_level,
+                entry.degree,
+                entry.institution,
+                entry.start_year,
+                entry.end_year,
+                entry.cgpa,
+                entry.school_class,
+                entry.passing_year,
+                entry.marks,
+                entry.board,
+                entry.dates,
+                entry.details,
+            ]
         )
 
     project_parts: list[str] = []

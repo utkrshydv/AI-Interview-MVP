@@ -55,33 +55,30 @@ export const DEMO_PROFILE = {
   ],
   education: [
     {
+      education_level: "graduation",
       degree: "B.S. Computer Science",
       institution: "State University (synthetic)",
-      dates: "2022 - 2026",
-      details: "Coursework: Databases, Operating Systems, Software Engineering",
+      start_year: "2022",
+      end_year: "2026",
+      cgpa: "3.8/4.0",
+      school_class: "",
+      passing_year: "",
+      marks: "",
+      board: "",
     },
   ],
   projects: [
     {
       name: "Recipe Box API",
       description:
-        "A REST service for storing recipes, ingredients, and meal plans with user-owned collections.",
+        "A REST service for storing recipes, ingredients, and meal plans with user-owned collections.\nDesigned normalized tables for recipes and ingredients with foreign keys and indexes.\nAdded request validation and integration tests for create, update, and search endpoints.\nContainerized the API and database for local development with Docker Compose.",
       tech: ["Python", "FastAPI", "PostgreSQL", "Docker"],
-      bullets: [
-        "Designed normalized tables for recipes and ingredients with foreign keys and indexes.",
-        "Added request validation and integration tests for create, update, and search endpoints.",
-        "Containerized the API and database for local development with Docker Compose.",
-      ],
     },
     {
       name: "Study Group Scheduler",
       description:
-        "A small React application for coordinating study sessions across class groups.",
+        "A small React application for coordinating study sessions across class groups.\nImplemented forms for creating sessions and showing availability conflicts.\nConnected the interface to a mock REST API and handled loading and error states.",
       tech: ["React", "JavaScript", "REST APIs"],
-      bullets: [
-        "Implemented forms for creating sessions and showing availability conflicts.",
-        "Connected the interface to a mock REST API and handled loading and error states.",
-      ],
     },
   ],
   certifications: ["Meta Back-End Developer Professional Certificate (in progress)"],

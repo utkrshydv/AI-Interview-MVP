@@ -2,23 +2,44 @@ import { useState } from "react";
 import ImprovementSuggestion from "../components/ImprovementSuggestion";
 import { DEMO_JOB_DESCRIPTION } from "../data/demoJobDescription";
 import { improveResume } from "../services/improveApi";
+import { applySuggestionToProfile } from "../utils/profile";
 
-const ImprovePage = ({ profile, jobDescription, onJobDescriptionChange }) => {
+const ImprovePage = ({
+  profile,
+  jobDescription,
+  onJobDescriptionChange,
+  onApplySuggestion,
+}) => {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [applyNotice, setApplyNotice] = useState("");
 
   const handleDescriptionChange = (value) => {
     onJobDescriptionChange(value);
     if (result) {
       setResult(null);
+      setApplyNotice("");
     }
   };
 
   const handleUseDemo = () => {
     onJobDescriptionChange(DEMO_JOB_DESCRIPTION);
     setResult(null);
+    setApplyNotice("");
     setErrorMessage("");
+  };
+
+  const handleApplySuggestion = (suggestion) => {
+    const nextProfile = applySuggestionToProfile(profile, suggestion);
+    if (!nextProfile) {
+      return false;
+    }
+    onApplySuggestion?.(nextProfile);
+    setApplyNotice(
+      "Rewrite applied to your profile. The preview and other tools will use the updated version."
+    );
+    return true;
   };
 
   const handleRun = async (event) => {
@@ -117,6 +138,12 @@ const ImprovePage = ({ profile, jobDescription, onJobDescriptionChange }) => {
 
       {result && (
         <div className="results">
+          {applyNotice && (
+            <p className="alert alert--success" role="status">
+              {applyNotice}
+            </p>
+          )}
+
           <section className="card">
             <h2>Overview</h2>
             {result.summary ? (
@@ -141,6 +168,9 @@ const ImprovePage = ({ profile, jobDescription, onJobDescriptionChange }) => {
                   <ImprovementSuggestion
                     key={`${suggestion.section}-${index}`}
                     suggestion={suggestion}
+                    onApply={
+                      onApplySuggestion ? handleApplySuggestion : undefined
+                    }
                   />
                 ))}
               </div>
@@ -149,7 +179,8 @@ const ImprovePage = ({ profile, jobDescription, onJobDescriptionChange }) => {
 
           <p className="disclaimer">
             Suggestions are AI-generated advice, not facts. Review each rewrite
-            before using it and never add experience you do not have.
+            before using it or applying it to your profile, and never add
+            experience you do not have.
           </p>
         </div>
       )}

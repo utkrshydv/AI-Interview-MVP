@@ -222,6 +222,53 @@ class ToolsAPITests(unittest.TestCase):
         self.assertEqual(body["partially_matched_keywords"], ["SQL"])
         self.assertEqual(body["missing_keywords"], ["Docker"])
 
+    def test_match_multiple_returns_results_in_request_order(self) -> None:
+        job_descriptions = ["Python, SQL and Docker", "Backend Engineer"]
+        resp = self.client.post(
+            "/match/multiple",
+            json={"profile": PROFILE_PAYLOAD, "job_descriptions": job_descriptions},
+        )
+        self.assertEqual(resp.status_code, 200)
+        results = resp.json()["results"]
+        self.assertEqual(len(results), 2)
+        self.assertEqual(
+            [result["job_description"] for result in results], job_descriptions
+        )
+        for result in results:
+            self.assertEqual(result["score"], 53)
+            self.assertEqual(result["label"], "fair")
+
+    def test_match_multiple_validates_job_descriptions(self) -> None:
+        empty = self.client.post(
+            "/match/multiple",
+            json={"profile": PROFILE_PAYLOAD, "job_descriptions": []},
+        )
+        self.assertEqual(empty.status_code, 400)
+
+        too_many = self.client.post(
+            "/match/multiple",
+            json={
+                "profile": PROFILE_PAYLOAD,
+                "job_descriptions": ["Python"] * 6,
+            },
+        )
+        self.assertEqual(too_many.status_code, 400)
+
+        blank = self.client.post(
+            "/match/multiple",
+            json={"profile": PROFILE_PAYLOAD, "job_descriptions": ["  "]},
+        )
+        self.assertEqual(blank.status_code, 400)
+
+        too_long = self.client.post(
+            "/match/multiple",
+            json={
+                "profile": PROFILE_PAYLOAD,
+                "job_descriptions": ["x" * 12001],
+            },
+        )
+        self.assertEqual(too_long.status_code, 400)
+
     def test_match_requires_job_description_and_limits_length(self) -> None:
         empty = self.client.post(
             "/match", json={"profile": PROFILE_PAYLOAD, "job_description": "  "}

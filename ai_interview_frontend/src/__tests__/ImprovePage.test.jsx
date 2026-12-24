@@ -89,4 +89,35 @@ describe("ImprovePage", () => {
       );
     });
   });
+
+  test("applies a grounded rewrite to the shared profile", async () => {
+    improveResume.mockResolvedValueOnce(IMPROVE_RESULT);
+    const onApplySuggestion = vi.fn();
+    render(
+      <ImprovePage
+        profile={PROFILE}
+        jobDescription=""
+        onJobDescriptionChange={vi.fn()}
+        onApplySuggestion={onApplySuggestion}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /improve resume/i }));
+    await screen.findByText("Student who builds tested Python APIs.");
+
+    fireEvent.click(screen.getByRole("button", { name: /apply to profile/i }));
+
+    expect(onApplySuggestion).toHaveBeenCalledTimes(1);
+    expect(onApplySuggestion.mock.calls[0][0]).toEqual(
+      expect.objectContaining({
+        summary: "Student who builds tested Python APIs.",
+      })
+    );
+    expect(
+      await screen.findByText(/rewrite applied to your profile/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /applied to profile/i })
+    ).toBeDisabled();
+  });
 });

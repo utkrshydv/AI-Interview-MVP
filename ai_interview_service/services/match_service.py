@@ -1,3 +1,4 @@
+import asyncio
 from fractions import Fraction
 from typing import Literal
 
@@ -130,4 +131,20 @@ class MatchService:
             gaps=analysis.gaps,
             tips=analysis.tips,
             requirement_breakdown=requirements,
+        )
+
+    async def match_profiles(
+        self, profile: ResumeProfile, job_descriptions: list[str]
+    ) -> list[MatchResponse]:
+        """Match one profile against several job descriptions, preserving order."""
+        semaphore = asyncio.Semaphore(2)
+
+        async def match_one(job_description: str) -> MatchResponse:
+            async with semaphore:
+                return await self.match_profile(profile, job_description)
+
+        return list(
+            await asyncio.gather(
+                *(match_one(job_description) for job_description in job_descriptions)
+            )
         )

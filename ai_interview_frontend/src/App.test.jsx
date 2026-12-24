@@ -47,6 +47,11 @@ describe("App shell", () => {
       screen.getByRole("heading", { name: /improve your resume/i })
     ).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    expect(
+      screen.getByRole("heading", { name: /preview your resume/i })
+    ).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: "Interview" }));
     expect(
       screen.getByRole("heading", { name: /practice interview/i })

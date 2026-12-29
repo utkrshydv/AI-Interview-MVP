@@ -78,7 +78,9 @@ describe("MatchPage", () => {
       expect(runMatch).toHaveBeenCalledWith(
         expect.objectContaining({
           profile: PROFILE,
-          jobDescription: expect.stringContaining("Junior Backend Engineer"),
+          jobDescription: expect.stringContaining(
+            "Backend & Applied AI Engineer Intern"
+          ),
         })
       );
     });
@@ -131,7 +133,7 @@ describe("MatchPage", () => {
       expect(runMultipleMatches).toHaveBeenCalledWith({
         profile: PROFILE,
         jobDescriptions: [
-          expect.stringContaining("Junior Backend Engineer"),
+          expect.stringContaining("Backend & Applied AI Engineer Intern"),
           "Data Engineer\nSQL and Docker",
         ],
       });

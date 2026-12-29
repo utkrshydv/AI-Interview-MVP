@@ -69,9 +69,12 @@ describe("PreviewPage", () => {
     expect(screen.getByRole("heading", { name: "Jordan Taylor" })).toBeInTheDocument();
     expect(screen.getByText("jordan@example.com")).toBeInTheDocument();
     expect(screen.getByText("Python, React")).toBeInTheDocument();
-    expect(screen.getByText("Intern — Acme")).toBeInTheDocument();
-    expect(screen.getByText("Class 12th — Springfield High")).toBeInTheDocument();
-    expect(screen.getByText("B.S. Computer Science — State University")).toBeInTheDocument();
+    expect(screen.getByText("Intern")).toBeInTheDocument();
+    expect(screen.getByText("Acme")).toBeInTheDocument();
+    expect(screen.getByText("Class 12th")).toBeInTheDocument();
+    expect(screen.getByText("Springfield High")).toBeInTheDocument();
+    expect(screen.getByText("B.S. Computer Science")).toBeInTheDocument();
+    expect(screen.getByText("State University")).toBeInTheDocument();
     expect(screen.getByText(/CGPA: 3\.8\/4\.0/)).toBeInTheDocument();
     expect(screen.getByText("Simple search")).toBeInTheDocument();
   });

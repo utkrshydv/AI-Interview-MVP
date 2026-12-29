@@ -24,9 +24,11 @@ class InterviewSession(BaseModel):
 
     session_id: str
     questions: list[str] = Field(default_factory=list)
+    spoken_questions: list[str] = Field(default_factory=list)
     status: InterviewStatus = InterviewStatus.IN_PROGRESS
     answers: list[CandidateAnswer] = Field(default_factory=list)
     current_index: int = 0
     intro_text: str = ""
+    spoken_intro_text: str = ""
     candidate_name: str = ""
     report: Optional[dict] = None

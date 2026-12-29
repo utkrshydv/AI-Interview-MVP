@@ -1,4 +1,5 @@
 from schemas.resume import (
+    CertificationEntry,
     EducationEntry,
     ExperienceEntry,
     ProfileLink,
@@ -124,6 +125,18 @@ def sanitize_profile(profile: ResumeProfile) -> ResumeProfile:
         if cleaned.name or cleaned.description or cleaned.bullets:
             projects.append(cleaned)
 
+    certifications: list[CertificationEntry] = []
+    seen_certs: set[tuple[str, str]] = set()
+    for cert in profile.certifications:
+        name = _clean_text(cert.name)
+        url = _clean_text(cert.url)
+        if not name:
+            continue
+        key = (name.lower(), url.lower())
+        if key not in seen_certs:
+            seen_certs.add(key)
+            certifications.append(CertificationEntry(name=name, url=url))
+
     return ResumeProfile(
         name=_clean_text(profile.name),
         email=_clean_text(profile.email),
@@ -134,7 +147,7 @@ def sanitize_profile(profile: ResumeProfile) -> ResumeProfile:
         experience=experience,
         education=education,
         projects=projects,
-        certifications=_clean_list(profile.certifications),
+        certifications=certifications,
     )
 
 
@@ -223,7 +236,13 @@ def format_profile_as_text(profile: ResumeProfile) -> str:
         sections.append("\n".join(lines))
 
     if profile.certifications:
-        sections.append("Certifications: " + ", ".join(profile.certifications))
+        cert_lines = ["Certifications:"]
+        for cert in profile.certifications:
+            if cert.url:
+                cert_lines.append(f"- {cert.name} ({cert.url})")
+            else:
+                cert_lines.append(f"- {cert.name}")
+        sections.append("\n".join(cert_lines))
 
     return "\n\n".join(section for section in sections if section.strip())
 

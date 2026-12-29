@@ -1,5 +1,12 @@
 import { useState } from "react";
+import {
+  InfoIcon,
+  PlusIcon,
+  TargetIcon,
+  TrashIcon,
+} from "../components/Icons";
 import MatchResults from "../components/MatchResults";
+import ScoreRing from "../components/ScoreRing";
 import { DEMO_JOB_DESCRIPTION } from "../data/demoJobDescription";
 import { runMatch, runMultipleMatches } from "../services/matchApi";
 
@@ -9,12 +16,17 @@ const getRoleLabel = (description, index) => {
   const firstLine =
     (description || "")
       .split(/\r?\n/)
-      .map((line) => line.trim())
+      .map((line) => line.replace(/^[#*\-\s]+/, "").trim())
       .find(Boolean) || `Role ${index + 1}`;
   return firstLine.length > 70 ? `${firstLine.slice(0, 67)}…` : firstLine;
 };
 
-const MatchPage = ({ profile, jobDescription, onJobDescriptionChange }) => {
+const MatchPage = ({
+  profile,
+  jobDescription,
+  onJobDescriptionChange,
+  onNavigate,
+}) => {
   const [result, setResult] = useState(null);
   const [multiResults, setMultiResults] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -91,7 +103,10 @@ const MatchPage = ({ profile, jobDescription, onJobDescriptionChange }) => {
         setMultiResults(data.results || []);
         setSelectedIndex(0);
       } else {
-        const data = await runMatch({ profile, jobDescription: descriptions[0] });
+        const data = await runMatch({
+          profile,
+          jobDescription: descriptions[0],
+        });
         setResult(data);
         setMultiResults(null);
       }
@@ -102,10 +117,18 @@ const MatchPage = ({ profile, jobDescription, onJobDescriptionChange }) => {
     }
   };
 
+  const handleNavigateWithJd = (target, jdText) => {
+    if (jdText && jdText !== jobDescription) {
+      onJobDescriptionChange(jdText);
+    }
+    onNavigate?.(target);
+  };
+
   const comparableCount = [jobDescription, ...extraDescriptions].filter(
     (description) => description.trim()
   ).length;
-  const selectedMatch = multiResults?.[selectedIndex] || multiResults?.[0] || null;
+  const selectedMatch =
+    multiResults?.[selectedIndex] || multiResults?.[0] || null;
   const rankedResults = multiResults
     ? multiResults
         .map((match, index) => ({
@@ -123,17 +146,20 @@ const MatchPage = ({ profile, jobDescription, onJobDescriptionChange }) => {
     <div className="page">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Step 2 of 4 · Match</p>
-          <h1>Compare your resume with a job description</h1>
+          <p className="eyebrow">02 / Match</p>
+          <h1>Compare your resume</h1>
           <p className="hint">
-            Requirements are assessed against the evidence in your resume. A
-            requirement that is &ldquo;not evidenced&rdquo; means your resume
-            does not show it — it is not proof that you lack the skill.
+            Compare your profile against one or more job descriptions and see
+            how well existing experience supports each requirement.
           </p>
         </div>
+        <span className="badge badge--section">
+          <InfoIcon size={13} />
+          Evidence alignment, not an ATS score
+        </span>
       </header>
 
-      <form className="card" onSubmit={handleRun} noValidate>
+      <form className="card match-input-card" onSubmit={handleRun} noValidate>
         {errorMessage && (
           <p className="alert alert--error" role="alert">
             {errorMessage}
@@ -141,23 +167,26 @@ const MatchPage = ({ profile, jobDescription, onJobDescriptionChange }) => {
         )}
 
         <div className="field">
-          <label>
+          <label htmlFor="match-job-description">
             <span className="field__label">Job description</span>
-            <textarea
-              rows={9}
-              value={jobDescription}
-              onChange={(event) => handleDescriptionChange(event.target.value)}
-              placeholder="Paste the job description here…"
-            />
           </label>
+          <textarea
+            id="match-job-description"
+            name="job_description"
+            className="auto-grow-textarea"
+            rows={8}
+            value={jobDescription}
+            onChange={(event) => handleDescriptionChange(event.target.value)}
+            placeholder="Paste the job description…"
+          />
           <div className="field-meta">
-            <span className="hint">
+            <span className="hint tabular">
               {jobDescription.length} characters
             </span>
             <div className="button-row">
               <button
                 type="button"
-                className="btn btn--ghost btn--small"
+                className="btn btn--link btn--small"
                 onClick={handleUseDemo}
               >
                 Use sample job description
@@ -178,125 +207,193 @@ const MatchPage = ({ profile, jobDescription, onJobDescriptionChange }) => {
         {extraDescriptions.map((description, index) => (
           <div className="field match-extra-field" key={index}>
             <label>
-              <span className="field__label">
-                Job description {index + 2}
-              </span>
+              <span className="field__label">Job description {index + 2}</span>
               <textarea
-                rows={6}
+                rows={4}
                 value={description}
                 onChange={(event) =>
                   handleExtraChange(index, event.target.value)
                 }
-                placeholder="Paste another job description to compare…"
+                placeholder="Paste another job description…"
               />
             </label>
             <div className="field-meta">
-              <span className="hint">{description.length} characters</span>
+              <span className="hint tabular">
+                {description.length} characters
+              </span>
               <button
                 type="button"
-                className="btn btn--ghost btn--small"
+                className="btn btn--ghost btn--small btn--danger-text"
                 onClick={() => handleRemoveDescription(index)}
                 aria-label={`Remove job description ${index + 2}`}
               >
+                <TrashIcon size={13} />
                 Remove
               </button>
             </div>
           </div>
         ))}
 
-        <div className="button-row match-actions">
-          <button
-            type="submit"
-            className="btn btn--primary"
-            disabled={loading || !jobDescription.trim()}
-          >
-            {loading
-              ? "Comparing…"
-              : comparableCount > 1
-                ? `Compare ${comparableCount} jobs`
-                : "Compare resume"}
-          </button>
-          {1 + extraDescriptions.length < MAX_JOB_DESCRIPTIONS && (
+        <div className="field-meta">
+          <div className="button-row">
             <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={handleAddDescription}
+              type="submit"
+              className="btn btn--primary"
+              disabled={loading || !jobDescription.trim()}
             >
-              Add another job description
+              {loading
+                ? "Comparing…"
+                : comparableCount > 1
+                  ? `Compare ${comparableCount} jobs`
+                  : "Compare resume"}
             </button>
+            {1 + extraDescriptions.length < MAX_JOB_DESCRIPTIONS && (
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={handleAddDescription}
+              >
+                <PlusIcon size={14} />
+                Add another job description
+              </button>
+            )}
+          </div>
+          {extraDescriptions.length > 0 && (
+            <span className="hint">
+              Up to {MAX_JOB_DESCRIPTIONS} roles. Blank fields are ignored.
+            </span>
           )}
         </div>
-        {extraDescriptions.length > 0 && (
-          <p className="hint">
-            Up to {MAX_JOB_DESCRIPTIONS} job descriptions can be compared at
-            once. Blank additional fields are ignored.
-          </p>
-        )}
       </form>
 
       {!result && !multiResults && !loading && (
-        <div className="card empty-state">
+        <div className="empty-state">
+          <span className="empty-state__icon">
+            <TargetIcon size={18} />
+          </span>
           <h3>No comparison yet</h3>
           <p className="hint">
-            Paste a job description or load the sample one, then run the
-            comparison to see requirement evidence, strengths, gaps and
-            recommendations. Add up to {MAX_JOB_DESCRIPTIONS} job descriptions
-            to compare them side by side.
+            Paste a job description or load the sample one to see requirement
+            evidence, score breakdown, and gaps.
           </p>
         </div>
       )}
 
-      {result && <MatchResults result={result} />}
+      {result && (
+        <section className="match-dashboard-shell">
+          <div className="match-dashboard-bar">
+            <h2>Match analysis</h2>
+            <span className="match-dashboard-bar__meta">
+              <span className="badge badge--section">Single role</span>
+              Evidence breakdown
+            </span>
+          </div>
+          <div className="match-detail-pane">
+            <MatchResults
+              result={result}
+              roleTitle={getRoleLabel(jobDescription, 0)}
+              onNavigate={
+                onNavigate
+                  ? (target) => handleNavigateWithJd(target, jobDescription)
+                  : undefined
+              }
+            />
+          </div>
+        </section>
+      )}
 
       {multiResults && multiResults.length > 0 && (
-        <div className="results match-comparison">
-          <section className="result-section">
+        <section className="match-dashboard-shell">
+          <div className="match-dashboard-bar">
             <h2>Job comparison</h2>
-            <p className="hint">
-              Ranked by alignment score. Select a role to inspect its
-              requirement evidence in detail.
-            </p>
-            <div className="comparison-grid">
-              {rankedResults.map(({ match, index, label }, rank) => (
-                <button
-                  type="button"
-                  key={`${index}-${label}`}
-                  className={`comparison-card ${
-                    selectedIndex === index ? "is-selected" : ""
-                  }`}
-                  onClick={() => setSelectedIndex(index)}
-                  aria-pressed={selectedIndex === index}
-                  aria-label={`View details for ${label}`}
-                >
-                  <span className="comparison-card__rank">Rank {rank + 1}</span>
-                  <span className="comparison-card__title">{label}</span>
-                  <span className="comparison-card__score">
-                    {match.score}
-                    <small>/100</small>
-                  </span>
-                  <span className="comparison-card__label">{match.label}</span>
-                  <span className="hint">
-                    {match.matched_keywords.length} matched ·{" "}
-                    {match.missing_keywords.length} not evidenced
-                  </span>
-                </button>
-              ))}
-            </div>
+            <span className="match-dashboard-bar__meta">
+              <span className="badge badge--section">
+                {multiResults.length} roles ranked
+              </span>
+              Select a role to inspect evidence
+            </span>
+          </div>
 
-            {selectedMatch && (
-              <div className="comparison-detail">
-                <h3>
-                  Details:{" "}
-                  {getRoleLabel(
-                    selectedMatch.job_description,
-                    multiResults.indexOf(selectedMatch)
-                  )}
-                </h3>
-                <MatchResults result={selectedMatch} />
+          <div className="match-split">
+            <aside className="match-rank-pane" aria-label="Ranked jobs">
+              <div className="match-rank-pane__head">
+                <span>Ranked by alignment</span>
+                <span className="tabular">{rankedResults.length} roles</span>
               </div>
-            )}
-          </section>
-        </div>
+
+              {rankedResults.map(({ match, index, label }, rank) => {
+                const topKeywords = [
+                  ...(match.matched_keywords || []),
+                  ...(match.partially_matched_keywords || []),
+                ].slice(0, 3);
+                return (
+                  <button
+                    type="button"
+                    key={`${index}-${label}`}
+                    className={`comparison-card ${
+                      selectedIndex === index ? "is-selected" : ""
+                    }`}
+                    onClick={() => setSelectedIndex(index)}
+                    aria-pressed={selectedIndex === index}
+                    aria-label={`View details for ${label}`}
+                  >
+                    <div className="comparison-card__top">
+                      <ScoreRing
+                        score={match.score}
+                        size={48}
+                        strokeWidth={4.5}
+                        tone={match.label}
+                      />
+                      <div className="comparison-card__info">
+                        <span className="comparison-card__rank">
+                          Rank {rank + 1} · {match.label}
+                        </span>
+                        <span className="comparison-card__title">{label}</span>
+                        <span className="comparison-card__meta tabular">
+                          {match.matched_keywords.length} matched ·{" "}
+                          {match.missing_keywords.length} not evidenced
+                        </span>
+                      </div>
+                    </div>
+                    {topKeywords.length > 0 && (
+                      <div className="comparison-card__chips">
+                        {topKeywords.map((kw, kwIndex) => (
+                          <span
+                            className="comparison-card__chip"
+                            key={`${kw}-${kwIndex}`}
+                          >
+                            {kw}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </aside>
+
+            <div className="match-detail-pane">
+              {selectedMatch && (
+                <MatchResults
+                  result={selectedMatch}
+                  roleTitle={getRoleLabel(
+                    selectedMatch.job_description,
+                    selectedIndex
+                  )}
+                  onNavigate={
+                    onNavigate
+                      ? (target) =>
+                          handleNavigateWithJd(
+                            target,
+                            selectedMatch.job_description
+                          )
+                      : undefined
+                  }
+                />
+              )}
+            </div>
+          </div>
+        </section>
       )}
     </div>
   );

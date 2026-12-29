@@ -1,6 +1,12 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 ShortStr = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 MediumStr = Annotated[str, StringConstraints(strip_whitespace=True, max_length=3000)]
@@ -130,6 +136,20 @@ class ProjectEntry(BaseModel):
     bullets: list[BulletStr] = Field(default_factory=list, max_length=20)
 
 
+class CertificationEntry(BaseModel):
+    name: ShortStr = ""
+    url: LinkUrlStr = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce_string(cls, value):
+        if isinstance(value, str):
+            return {"name": value, "url": ""}
+        if value is None:
+            return {"name": "", "url": ""}
+        return value
+
+
 class ResumeProfile(BaseModel):
     name: ShortStr = ""
     email: EmailStr = ""
@@ -140,7 +160,7 @@ class ResumeProfile(BaseModel):
     experience: list[ExperienceEntry] = Field(default_factory=list, max_length=30)
     education: list[EducationEntry] = Field(default_factory=list, max_length=20)
     projects: list[ProjectEntry] = Field(default_factory=list, max_length=30)
-    certifications: list[SkillStr] = Field(default_factory=list, max_length=50)
+    certifications: list[CertificationEntry] = Field(default_factory=list, max_length=50)
 
 
 def profile_serialized_size(profile: ResumeProfile) -> int:

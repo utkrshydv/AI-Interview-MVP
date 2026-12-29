@@ -187,6 +187,31 @@ class ResumeServiceUnitTests(unittest.TestCase):
         self.assertIn("B.Tech Computer Science | Example College | 2021 - 2025 | 8.7/10", text)
         self.assertIn("Example School | 12th | 2021 | 92% | CBSE", text)
 
+    def test_certifications_accept_strings_and_links(self) -> None:
+        profile = ResumeProfile.model_validate(
+            {
+                "certifications": [
+                    "Legacy Certificate",
+                    {
+                        "name": "Meta Backend Certificate",
+                        "url": "https://example.com/meta-cert",
+                    },
+                ]
+            }
+        )
+        sanitized = sanitize_profile(profile)
+        self.assertEqual(len(sanitized.certifications), 2)
+        self.assertEqual(sanitized.certifications[0].name, "Legacy Certificate")
+        self.assertEqual(sanitized.certifications[0].url, "")
+        self.assertEqual(
+            sanitized.certifications[1].url, "https://example.com/meta-cert"
+        )
+        text = format_profile_as_text(sanitized)
+        self.assertIn("- Legacy Certificate", text)
+        self.assertIn(
+            "- Meta Backend Certificate (https://example.com/meta-cert)", text
+        )
+
 
 class FakeImproveAI:
     def __init__(self, suggestions):

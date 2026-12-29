@@ -163,7 +163,14 @@ export const buildLatexResume = (profile) => {
 
   const certifications = getCertifications(profile);
   if (certifications.length > 0) {
-    addSection("Certifications", itemize(certifications));
+    addSection(
+      "Certifications",
+      itemize(
+        certifications.map((cert) =>
+          cert.url ? `${cert.name} (${cert.url})` : cert.name
+        )
+      )
+    );
   }
 
   lines.push("\\end{document}", "");

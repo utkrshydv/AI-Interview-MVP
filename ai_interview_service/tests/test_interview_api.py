@@ -101,6 +101,8 @@ class InterviewAPITests(unittest.TestCase):
             {
                 "introText": "Hello, welcome to your Backend Engineer interview.",
                 "firstQuestion": "Explain your experience relevant to Backend Engineer.",
+                "spokenIntroText": "Hello, welcome to your Backend Engineer interview.",
+                "spokenFirstQuestion": "Explain your experience relevant to Backend Engineer.",
             },
         )
 
@@ -115,6 +117,7 @@ class InterviewAPITests(unittest.TestCase):
             {
                 "interviewEnded": False,
                 "nextQuestion": "How do you handle debugging in production?",
+                "spokenNextQuestion": "How do you handle debugging in production?",
             },
         )
 
@@ -126,7 +129,11 @@ class InterviewAPITests(unittest.TestCase):
         self.assertEqual(submit_2.status_code, 200)
         self.assertEqual(
             submit_2.json(),
-            {"interviewEnded": True, "nextQuestion": None},
+            {
+                "interviewEnded": True,
+                "nextQuestion": None,
+                "spokenNextQuestion": None,
+            },
         )
 
         # 5. Submitting again after completion returns 404

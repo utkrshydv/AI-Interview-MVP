@@ -7,6 +7,7 @@ import {
   getProjectEntries,
   getSkills,
   getSummary,
+  normalizeSafeUrl,
 } from "../utils/resumeFormat";
 
 const ResumeSection = ({ title, children }) => (
@@ -39,19 +40,30 @@ const ResumePreview = ({ profile }) => {
         <h1>{profile.name?.trim() || "Your Name"}</h1>
         {(contacts.length > 0 || links.length > 0) && (
           <div className="resume-contact">
-            {contacts.map((contact) => (
-              <span key={contact}>{contact}</span>
+            {contacts.map((contact, idx) => (
+              <span key={contact} className="resume-contact__item">
+                {idx > 0 && <span className="resume-contact__sep" aria-hidden="true">·</span>}
+                {contact}
+              </span>
             ))}
-            {links.map((link, index) => (
-              <a
-                key={`${link.url}-${index}`}
-                href={link.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {formatLinkLabel(link)}: {link.url}
-              </a>
-            ))}
+            {links.map((link, index) => {
+              const safeHref = normalizeSafeUrl(link.url);
+              const showSep = contacts.length > 0 || index > 0;
+              return (
+                <span key={`${link.url}-${index}`} className="resume-contact__item">
+                  {showSep && <span className="resume-contact__sep" aria-hidden="true">·</span>}
+                  {safeHref ? (
+                    <a href={safeHref} target="_blank" rel="noreferrer">
+                      {formatLinkLabel(link)}: {link.url}
+                    </a>
+                  ) : (
+                    <span>
+                      {formatLinkLabel(link)}: {link.url}
+                    </span>
+                  )}
+                </span>
+              );
+            })}
           </div>
         )}
       </header>
@@ -72,13 +84,18 @@ const ResumePreview = ({ profile }) => {
         <ResumeSection title="Experience">
           {experience.map((entry, index) => (
             <div className="resume-entry" key={index}>
-              {(entry.title || entry.dates) && (
-                <div className="resume-entry__header">
-                  {entry.title && <strong>{entry.title}</strong>}
-                  {entry.dates && (
-                    <span className="resume-entry__dates">{entry.dates}</span>
+              {(entry.role || entry.company || entry.dates) && (
+                <>
+                  <div className="resume-entry__header">
+                    <strong>{entry.role || entry.company}</strong>
+                    {entry.dates && (
+                      <span className="resume-entry__dates">{entry.dates}</span>
+                    )}
+                  </div>
+                  {entry.role && entry.company && (
+                    <div className="resume-entry__subtitle">{entry.company}</div>
                   )}
-                </div>
+                </>
               )}
               {entry.bullets.length > 0 && (
                 <ul className="resume-bullets">
@@ -96,13 +113,20 @@ const ResumePreview = ({ profile }) => {
         <ResumeSection title="Education">
           {education.map((entry, index) => (
             <div className="resume-entry" key={index}>
-              {(entry.title || entry.meta) && (
-                <div className="resume-entry__header">
-                  {entry.title && <strong>{entry.title}</strong>}
-                  {entry.meta && (
-                    <span className="resume-entry__dates">{entry.meta}</span>
+              {(entry.heading || entry.meta) && (
+                <>
+                  <div className="resume-entry__header">
+                    <strong>{entry.heading}</strong>
+                    {entry.meta && (
+                      <span className="resume-entry__dates">{entry.meta}</span>
+                    )}
+                  </div>
+                  {entry.institution && (
+                    <div className="resume-entry__subtitle">
+                      {entry.institution}
+                    </div>
                   )}
-                </div>
+                </>
               )}
               {entry.details && <p>{entry.details}</p>}
             </div>
@@ -139,9 +163,20 @@ const ResumePreview = ({ profile }) => {
       {certifications.length > 0 && (
         <ResumeSection title="Certifications">
           <ul className="resume-bullets">
-            {certifications.map((certification, index) => (
-              <li key={index}>{certification}</li>
-            ))}
+            {certifications.map((cert, index) => {
+              const safeHref = normalizeSafeUrl(cert.url);
+              return (
+                <li key={index}>
+                  {safeHref ? (
+                    <a href={safeHref} target="_blank" rel="noreferrer">
+                      {cert.name}
+                    </a>
+                  ) : (
+                    cert.name
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </ResumeSection>
       )}

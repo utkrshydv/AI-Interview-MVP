@@ -23,6 +23,8 @@ class StartInterviewResponse(BaseModel):
 
     introText: str
     firstQuestion: str
+    spokenIntroText: Optional[str] = None
+    spokenFirstQuestion: Optional[str] = None
 
 
 class SubmitAnswerRequest(BaseModel):
@@ -38,6 +40,7 @@ class SubmitAnswerResponse(BaseModel):
 
     interviewEnded: bool
     nextQuestion: Optional[str] = None
+    spokenNextQuestion: Optional[str] = None
 
 
 class EndInterviewResponse(BaseModel):

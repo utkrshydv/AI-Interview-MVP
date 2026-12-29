@@ -22,8 +22,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Local-only planning/docs
+# Local-only planning/docs and captured screenshots
 docs/
+image/
 
 # OS / editor
 .DS_Store

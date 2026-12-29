@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AlertTriangleIcon, CheckIcon, CopyIcon } from "./Icons";
 import { copyToClipboard } from "../utils/clipboard";
 
 const SECTION_LABELS = {
@@ -38,8 +39,12 @@ const ImprovementSuggestion = ({ suggestion, onApply }) => {
     setApplyStatus(applied ? "applied" : "failed");
   };
 
+  const hasDiffPair = Boolean(suggestion.before && suggestion.after);
+
   return (
-    <article className={`suggestion-card suggestion-card--${suggestion.priority}`}>
+    <article
+      className={`suggestion-card suggestion-card--${suggestion.priority}`}
+    >
       <header className="suggestion-card__header">
         <div className="badge-row">
           <span className="badge badge--section">
@@ -57,56 +62,65 @@ const ImprovementSuggestion = ({ suggestion, onApply }) => {
         </p>
       )}
 
-      {suggestion.before && (
-        <div className="diff-block diff-block--before">
-          <span className="diff-block__label">Before</span>
-          <p>{suggestion.before}</p>
+      {(suggestion.before || suggestion.after) && (
+        <div className={`diff-grid ${hasDiffPair ? "" : "diff-grid--single"}`}>
+          {suggestion.before && (
+            <div className="diff-block diff-block--before">
+              <span className="diff-block__label">Before</span>
+              <p>{suggestion.before}</p>
+            </div>
+          )}
+
+          {suggestion.after && (
+            <div className="diff-block diff-block--after">
+              <span className="diff-block__label">Suggested rewrite</span>
+              <p>{suggestion.after}</p>
+              <div className="button-row">
+                {canCopy && (
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--small"
+                    onClick={handleCopy}
+                  >
+                    <CopyIcon size={13} />
+                    {copyStatus || "Copy rewrite"}
+                  </button>
+                )}
+                {canApply && (
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--small"
+                    onClick={handleApply}
+                    disabled={applyStatus === "applied"}
+                  >
+                    {applyStatus === "applied" && <CheckIcon size={13} />}
+                    {applyStatus === "applied"
+                      ? "Applied to profile"
+                      : "Apply to profile"}
+                  </button>
+                )}
+              </div>
+              {applyStatus === "failed" && (
+                <p className="hint" role="status">
+                  Could not apply this automatically. Copy the rewrite and paste
+                  it into your profile instead.
+                </p>
+              )}
+            </div>
+          )}
         </div>
       )}
 
       {suggestion.needs_user_input && (
         <div className="callout callout--warning">
-          <strong>More information needed</strong>
+          <strong style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <AlertTriangleIcon size={14} />
+            More information needed
+          </strong>
           <p>
             {suggestion.follow_up_question ||
               "Add more detail to this section before it can be rewritten."}
           </p>
-        </div>
-      )}
-
-      {suggestion.after && (
-        <div className="diff-block diff-block--after">
-          <span className="diff-block__label">Suggested rewrite</span>
-          <p>{suggestion.after}</p>
-          <div className="button-row">
-            {canCopy && (
-              <button
-                type="button"
-                className="btn btn--ghost btn--small"
-                onClick={handleCopy}
-              >
-                {copyStatus || "Copy rewrite"}
-              </button>
-            )}
-            {canApply && (
-              <button
-                type="button"
-                className="btn btn--secondary btn--small"
-                onClick={handleApply}
-                disabled={applyStatus === "applied"}
-              >
-                {applyStatus === "applied"
-                  ? "Applied to profile"
-                  : "Apply to profile"}
-              </button>
-            )}
-          </div>
-          {applyStatus === "failed" && (
-            <p className="hint" role="status">
-              Could not apply this automatically. Copy the rewrite and paste it
-              into your profile instead.
-            </p>
-          )}
         </div>
       )}
 

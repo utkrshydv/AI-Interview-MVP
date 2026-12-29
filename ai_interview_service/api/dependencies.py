@@ -5,6 +5,7 @@ from fastapi import Depends, HTTPException, Request, status
 from core.config import Settings, get_settings
 from core.limits import PeriodQuota, SlidingWindowRateLimiter
 from services.ai_client import InterviewAIClient
+from services.speech_service import GnaniSpeechClient
 
 _fallback_lock = threading.Lock()
 _fallback_limiter: SlidingWindowRateLimiter | None = None
@@ -78,4 +79,24 @@ def get_ai_client(
         base_url=settings.openai_base_url,
         model=settings.openai_model,
         timeout_seconds=settings.ai_timeout_seconds,
+    )
+
+
+def get_speech_client(
+    request: Request, settings: Settings = Depends(get_settings)
+) -> GnaniSpeechClient:
+    """Dependency provider reusing the application-lifecycle Gnani speech client."""
+    client = getattr(request.app.state, "speech_client", None)
+    if isinstance(client, GnaniSpeechClient):
+        return client
+    return GnaniSpeechClient(
+        api_key=settings.gnani_api_key,
+        base_url=settings.gnani_base_url,
+        tts_model=settings.gnani_tts_model,
+        tts_voice=settings.gnani_tts_voice,
+        tts_language=settings.gnani_tts_language,
+        tts_sample_rate=settings.gnani_tts_sample_rate,
+        stt_model=settings.gnani_stt_model,
+        stt_language=settings.gnani_stt_language,
+        timeout_seconds=settings.gnani_timeout_seconds,
     )

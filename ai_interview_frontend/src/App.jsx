@@ -5,13 +5,16 @@ import MatchPage from "./pages/MatchPage";
 import ImprovePage from "./pages/ImprovePage";
 import PreviewPage from "./pages/PreviewPage";
 import InterviewPage from "./pages/InterviewPage";
+import { BrandMark, RotateCcwIcon } from "./components/Icons";
 import { DEMO_PROFILE } from "./data/demoProfile";
 import { createEmptyProfile, normalizeProfile } from "./utils/profile";
+import { clearTtsCache } from "./utils/speechSynthesis";
 
 const STORAGE_KEYS = {
   profile: "ai_interview_profile",
   jobDescription: "ai_interview_job_description",
   isDemo: "ai_interview_is_demo",
+  interviewSession: "ai_interview_session",
 };
 
 const NAV_ITEMS = [
@@ -119,9 +122,11 @@ function App() {
     setJobDescription("");
     setIsDemo(false);
     setView("landing");
+    clearTtsCache();
     writeSession(STORAGE_KEYS.profile, null);
     writeSession(STORAGE_KEYS.jobDescription, null);
     writeSession(STORAGE_KEYS.isDemo, null);
+    writeSession(STORAGE_KEYS.interviewSession, null);
   };
 
   return (
@@ -133,7 +138,8 @@ function App() {
             className="brand"
             onClick={() => handleNavigate("landing")}
           >
-            AI Interview Platform
+            <BrandMark size={22} />
+            <span>AI Interview Platform</span>
           </button>
 
           <nav className="app-nav" aria-label="Primary">
@@ -159,6 +165,7 @@ function App() {
                 className="btn btn--ghost btn--small"
                 onClick={handleReset}
               >
+                <RotateCcwIcon size={14} />
                 Start over
               </button>
             )}
@@ -188,6 +195,7 @@ function App() {
             profile={profile}
             jobDescription={jobDescription}
             onJobDescriptionChange={setJobDescription}
+            onNavigate={handleNavigate}
           />
         )}
 
@@ -211,9 +219,8 @@ function App() {
       </main>
 
       <footer className="app-footer">
-        Temporary browser-tab session storage · AI outputs are suggestions and
-        may need human review · Interview sessions are held in server memory
-        and may expire.
+        Session data stays in this tab. AI output requires review. Interview
+        sessions are temporary.
       </footer>
     </div>
   );

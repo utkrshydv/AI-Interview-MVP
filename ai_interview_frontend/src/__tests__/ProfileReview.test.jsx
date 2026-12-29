@@ -116,4 +116,33 @@ describe("ProfileReview", () => {
     expect(screen.queryByLabelText("Education 1 degree")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Education 1 CGPA")).not.toBeInTheDocument();
   });
+
+  test("adds, displays, and removes certifications with optional links", () => {
+    render(<Wrapper initial={createEmptyProfile()} />);
+
+    expect(
+      screen.getByText(/no certifications found in your resume/i)
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Certificate name"), {
+      target: { value: "AWS Cloud Practitioner" },
+    });
+    fireEvent.change(screen.getByLabelText("Certificate link (optional)"), {
+      target: { value: "https://example.com/aws-cert" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /add certification/i })
+    );
+
+    expect(screen.getByText("AWS Cloud Practitioner")).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /view credential/i });
+    expect(link).toHaveAttribute("href", "https://example.com/aws-cert");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /remove certification 1/i })
+    );
+    expect(
+      screen.queryByText("AWS Cloud Practitioner")
+    ).not.toBeInTheDocument();
+  });
 });

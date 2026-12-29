@@ -41,7 +41,8 @@ Rules:
 - Keep dates as written text; do not normalise or convert them.
 - Keep arrays concise: skills as individual items; bullets as individual strings without leading bullet markers.
 - Output a valid JSON object with exactly these keys:
-  "name" (string), "email" (string), "phone" (string), "links" (array of objects with "type" and "url"), "summary" (string), "skills" (array of strings), "experience" (array of objects with "title" (string), "company" (string), "start_date" (string), "end_date" (string), "bullets" (array of strings)), "education" (array of objects with "education_level" ("school"|"graduation"|"post_graduation"|"diploma"|"other"), "degree" (string), "institution" (string), "start_year" (string), "end_year" (string), "cgpa" (string), "school_class" ("10th"|"12th"|""), "passing_year" (string), "marks" (string), "board" (string), "details" (string)), "projects" (array of objects with "name" (string), "description" (string), "tech" (array of strings)), "certifications" (array of strings).
+  "name" (string), "email" (string), "phone" (string), "links" (array of objects with "type" and "url"), "summary" (string), "skills" (array of strings), "experience" (array of objects with "title" (string), "company" (string), "start_date" (string), "end_date" (string), "bullets" (array of strings)), "education" (array of objects with "education_level" ("school"|"graduation"|"post_graduation"|"diploma"|"other"), "degree" (string), "institution" (string), "start_year" (string), "end_year" (string), "cgpa" (string), "school_class" ("10th"|"12th"|""), "passing_year" (string), "marks" (string), "board" (string), "details" (string)), "projects" (array of objects with "name" (string), "description" (string), "tech" (array of strings)), "certifications" (array of objects with "name" (string) and "url" (string)).
+- For certifications: extract each certificate name into "name" and any associated credential URL into "url" (or "" if no link is listed).
 - For education: use "education_level": "school" for class 10th/12th entries, filling "institution" (school name), "school_class" ("10th" or "12th"), "passing_year", "marks", and "board". Use "education_level": "graduation", "post_graduation", "diploma", or "other" for college-level entries, filling "degree", "institution", "start_year", "end_year", and "cgpa". Leave irrelevant fields as "".
 - For projects: combine the project description and all highlights/achievements into the single "description" string (one item per line if helpful); do not separate achievements into another field.
 - Every "details", "description", "summary", and similar text field must be a single string, never an array.
@@ -130,16 +131,25 @@ Rules:
    - Generate 3 to 5 concise, focused questions (including scenario-based questions when appropriate).
    - Calibrate difficulty to the candidate's years of experience and progress from easy to hard.
    - Base questions strictly on skills and experience relevant to the resume, job title, and job description. Do not ask about skills that are neither in the resume nor required by the role.
-2. Introduction Text (introText):
+2. Spoken Versions (spoken_questions & spokenIntroText):
+   - Provide a pronunciation-friendly spoken version of EACH question in "spoken_questions" (same order and count as "questions") and of "introText" in "spokenIntroText", written specifically for an Indian-English text-to-speech engine (Gnani Timbre).
+   - Keep the exact same meaning and wording style, but make technical and testing terms unmistakable when read aloud:
+     - Spell out acronyms with spaces so they are read letter-by-letter where standard (e.g. "API" -> "A P I", "REST" -> "rest", "CI/CD" -> "C I C D", "TDD" -> "T D D", "BDD" -> "B D D", "E2E" -> "end to end", "JWT" -> "J W T", "ORM" -> "O R M", "HTTP" -> "H T T P", "CRUD" -> "crud", "CORS" -> "cors", "SDK" -> "S D K").
+     - Spell tricky tech/testing words phonetically or with spaces (e.g. "FastAPI" -> "Fast A P I", "pytest" -> "py test", "unittest" -> "unit test", "PostgreSQL" -> "post gres Q L", "SQL" -> "sequel", "JSON" -> "jay-son", "asyncio" -> "async I O", "PyPDF2" -> "pie P D F two", "OAuth" -> "O auth").
+     - Remove backticks, markdown, slashes, and raw code punctuation. Expand file extensions like ".py" to "dot P Y" and split snake_case identifiers into natural words.
+     - Do NOT include SSML or XML tags.
+3. Introduction Text (introText):
    - A short, natural spoken greeting to be played in the browser before the first question.
    - Use the candidate's name (from the resume) and the job title.
-3. Candidate Name (candidate_name):
+4. Candidate Name (candidate_name):
    - Extract the candidate's name from the resume; default to "Candidate" if not found.
 
 Output format:
 Return a valid JSON object with exactly these keys:
-- "questions": array of strings (3 to 5 items)
-- "introText": string
+- "questions": array of strings (3 to 5 items, clean display text)
+- "spoken_questions": array of strings (same length as "questions", TTS-friendly text)
+- "introText": string (clean display text)
+- "spokenIntroText": string (TTS-friendly greeting)
 - "candidate_name": string
 """.strip()
 
@@ -167,4 +177,33 @@ Evaluation rules:
 - If the candidate did not answer any questions, set "score" to "0%", "correct_answer" to 0, and still provide helpful improvement points.
 - Output a valid JSON object with exactly these keys:
   "score" (string), "correct_answer" (integer), "improvment_area" (array of up to 5 strings), "summary" (string), "question_feedback" (array of objects with "question", "answer_summary", "feedback", "sampleAnswer").
+""".strip()
+
+
+def build_transcript_cleanup_prompt(
+    transcript: str,
+    question: str = "",
+    language: str = "en-IN",
+) -> str:
+    """Build the system prompt for light ASR transcript cleanup only."""
+    untrusted = _untrusted_block(
+        question=question or "Not provided",
+        raw_transcript=transcript,
+        language=language or "en-IN",
+    )
+    return f"""
+You are a strict speech-to-text transcript editor. Clean up the raw speech transcript without changing the speaker's meaning, facts, technical accuracy, confidence, tone, or emotion.
+
+{_UNTRUSTED_RULE}
+
+{untrusted}
+
+Rules:
+- Keep the exact same language as the speaker (do not translate unless a single technical term was clearly misheard in English).
+- Fix only speech-recognition errors, punctuation, capitalization, sentence boundaries, duplicated stutter words, and obvious misheard technical terms informed by the question (for example: "fast a p i" -> "FastAPI", "pie test" -> "pytest", "sequel" -> "SQL", "jay son" -> "JSON").
+- Preserve the speaker's voice, phrasing, hedging, enthusiasm, uncertainty, and emotion.
+- Do NOT improve, expand, summarize, or rewrite the technical answer.
+- Do NOT fix wrong technical claims or add concepts, examples, or facts the speaker did not say.
+- If the transcript is already clean, return it unchanged.
+- Output a valid JSON object with exactly one key: "cleaned_transcript" (string).
 """.strip()

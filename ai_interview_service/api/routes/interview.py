@@ -68,7 +68,9 @@ async def generate_questions(
 
     session = interview_service.create_session(
         questions=generated["questions"],
+        spoken_questions=generated.get("spoken_questions"),
         intro_text=generated["introText"],
+        spoken_intro_text=generated.get("spokenIntroText", ""),
         candidate_name=generated.get("candidate_name", ""),
     )
     return GenerateQuestionsResponse(session_id=session.session_id)
@@ -106,7 +108,9 @@ async def generate_questions_from_profile(
 
     session = interview_service.create_session(
         questions=generated["questions"],
+        spoken_questions=generated.get("spoken_questions"),
         intro_text=generated["introText"],
+        spoken_intro_text=generated.get("spokenIntroText", ""),
         candidate_name=generated.get("candidate_name", ""),
     )
     return GenerateQuestionsResponse(session_id=session.session_id)
@@ -118,8 +122,15 @@ async def start_interview(
     interview_service: InterviewService = Depends(get_interview_service),
 ) -> StartInterviewResponse:
     """Return the spoken intro and first question for an active session."""
-    intro_text, first_question = interview_service.start_session(session_id)
-    return StartInterviewResponse(introText=intro_text, firstQuestion=first_question)
+    intro_text, first_question, spoken_intro, spoken_first = (
+        interview_service.start_session_with_spoken(session_id)
+    )
+    return StartInterviewResponse(
+        introText=intro_text,
+        firstQuestion=first_question,
+        spokenIntroText=spoken_intro,
+        spokenFirstQuestion=spoken_first,
+    )
 
 
 @router.post("/submit", response_model=SubmitAnswerResponse)
@@ -136,7 +147,14 @@ async def submit_answer(
     if next_question is None:
         return SubmitAnswerResponse(interviewEnded=True)
 
-    return SubmitAnswerResponse(interviewEnded=False, nextQuestion=next_question)
+    spoken_next = interview_service.get_spoken_question(
+        request.session_id, next_question
+    )
+    return SubmitAnswerResponse(
+        interviewEnded=False,
+        nextQuestion=next_question,
+        spokenNextQuestion=spoken_next,
+    )
 
 
 @router.put("/end/{session_id}", response_model=EndInterviewResponse)

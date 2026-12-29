@@ -119,6 +119,26 @@ const asProjects = (value) =>
       }))
     : [];
 
+const asCertifications = (value) =>
+  Array.isArray(value)
+    ? value
+        .map((item) => {
+          if (typeof item === "string") {
+            return { name: item.trim(), url: "" };
+          }
+          if (item && typeof item === "object") {
+            return {
+              name: asString(item.name).trim(),
+              url: asString(item.url).trim(),
+            };
+          }
+          return null;
+        })
+        .filter((item) => item && (item.name || item.url))
+    : [];
+
+export const createEmptyCertification = () => ({ name: "", url: "" });
+
 export const createEmptyProfile = () => ({
   name: "",
   email: "",
@@ -177,7 +197,7 @@ export const normalizeProfile = (raw) => {
     experience: asExperience(raw.experience),
     education: asEducation(raw.education),
     projects: asProjects(raw.projects),
-    certifications: asStringList(raw.certifications),
+    certifications: asCertifications(raw.certifications),
   };
 };
 

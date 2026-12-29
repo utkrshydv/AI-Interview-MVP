@@ -34,14 +34,32 @@ export const getSkills = (profile) =>
     .map(asText)
     .filter(Boolean);
 
+export const normalizeSafeUrl = (value) => {
+  const raw = asText(value);
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return "";
+  return `https://${raw}`;
+};
+
 export const getCertifications = (profile) =>
   (Array.isArray(profile?.certifications) ? profile.certifications : [])
-    .map(asText)
-    .filter(Boolean);
+    .map((item) => {
+      if (typeof item === "string") {
+        return { name: asText(item), url: "" };
+      }
+      if (item && typeof item === "object") {
+        return { name: asText(item.name), url: asText(item.url) };
+      }
+      return { name: "", url: "" };
+    })
+    .filter((item) => item.name);
 
 export const getExperienceEntries = (profile) =>
   (Array.isArray(profile?.experience) ? profile.experience : [])
     .map((entry) => ({
+      role: asText(entry?.title),
+      company: asText(entry?.company),
       title: [asText(entry?.title), asText(entry?.company)]
         .filter(Boolean)
         .join(" — "),
@@ -62,6 +80,8 @@ export const getEducationEntries = (profile) =>
           ? `Class ${asText(entry.school_class)}`
           : "";
         return {
+          heading: classLabel || asText(entry?.institution),
+          institution: classLabel ? asText(entry?.institution) : "",
           title: [classLabel, asText(entry?.institution)]
             .filter(Boolean)
             .join(" — "),
@@ -75,10 +95,12 @@ export const getEducationEntries = (profile) =>
           details: asText(entry?.details),
         };
       }
+      const degree = asText(entry?.degree);
+      const institution = asText(entry?.institution);
       return {
-        title: [asText(entry?.degree), asText(entry?.institution)]
-          .filter(Boolean)
-          .join(" — "),
+        heading: degree || institution,
+        institution: degree ? institution : "",
+        title: [degree, institution].filter(Boolean).join(" — "),
         meta: [
           formatDateRange(entry?.start_year, entry?.end_year) ||
             asText(entry?.dates),

@@ -19,6 +19,17 @@ class Settings(BaseSettings):
     ai_daily_call_limit: int = 300
     ai_quota_period_seconds: int = 86_400
 
+    gnani_api_key: str = ""
+    gnani_base_url: str = "https://api.vachana.ai"
+    gnani_tts_model: str = "timbre-v3.0"
+    gnani_tts_voice: str = "Shivani"
+    gnani_tts_language: str = "en-IN"
+    gnani_tts_sample_rate: int = 48_000
+    gnani_stt_model: str = "prisma-v3.0"
+    gnani_stt_language: str = "en-IN"
+    gnani_timeout_seconds: float = 30.0
+    max_audio_size_bytes: int = 10 * 1024 * 1024
+
     session_ttl_seconds: int = 3_600
     max_sessions: int = 100
 

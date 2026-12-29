@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ArrowRightIcon, InfoIcon } from "./Icons";
 import {
   generateInterviewQuestionsFromProfile,
   startInterviewSession,
@@ -9,8 +10,16 @@ const InterviewSetupForm = ({ profile, jobDescription, onInterviewStarted }) => 
   const [loading, setLoading] = useState(false);
 
   const targetRole = jobDescription?.trim()
-    ? jobDescription.trim().split("\n")[0].replace(/^[#*\-\s]+/, "").slice(0, 100)
+    ? jobDescription
+        .trim()
+        .split("\n")[0]
+        .replace(/^[#*\-\s]+/, "")
+        .slice(0, 100)
     : "General role (no job description provided)";
+
+  const skills = Array.isArray(profile?.skills) ? profile.skills : [];
+  const shownSkills = skills.slice(0, 6);
+  const extraSkillCount = Math.max(0, skills.length - shownSkills.length);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -39,14 +48,16 @@ const InterviewSetupForm = ({ profile, jobDescription, onInterviewStarted }) => 
   };
 
   return (
-    <div className="narrow-container">
-      <form className="card start-form" onSubmit={handleSubmit} noValidate>
-        <h1>Practice Interview</h1>
-        <p className="hint">
-          Questions are generated from the profile you reviewed and, if
-          provided, the current job description. You can answer by speaking or
-          typing.
-        </p>
+    <div className="interview-setup-wrap">
+      <form className="start-form" onSubmit={handleSubmit} noValidate>
+        <div>
+          <p className="eyebrow">05 / Interview</p>
+          <h1>Practice interview</h1>
+          <p className="hint" style={{ marginTop: 6 }}>
+            Questions use your reviewed profile and current job description.
+            Answer by voice or text at your own pace.
+          </p>
+        </div>
 
         {errorMessage && (
           <p className="alert alert--error" role="alert">
@@ -64,26 +75,37 @@ const InterviewSetupForm = ({ profile, jobDescription, onInterviewStarted }) => 
             <dd>{targetRole}</dd>
           </div>
           <div>
-            <dt>Summary of focus</dt>
+            <dt>Focus skills</dt>
             <dd>
-              {profile?.skills?.length
-                ? profile.skills.slice(0, 6).join(", ")
-                : "Based on your profile"}
+              {shownSkills.length > 0 ? (
+                <>
+                  {shownSkills.join(", ")}
+                  {extraSkillCount > 0 && (
+                    <span className="hint"> (+{extraSkillCount} more)</span>
+                  )}
+                </>
+              ) : (
+                "Based on your profile"
+              )}
             </dd>
           </div>
         </dl>
 
-        <div className="callout">
+        <div className="callout callout--demo">
+          <InfoIcon size={15} />
           <p>
-            Interview sessions are temporary and kept in server memory. A
-            backend restart or expiry will end an active session. Speech
-            recognition depends on your browser; typed answers are always
-            available.
+            Sessions are temporary and live only in server memory. Typed answers
+            are always available.
           </p>
         </div>
 
-        <button type="submit" className="btn btn--primary" disabled={loading || !profile}>
-          {loading ? "Generating questions…" : "Start Interview"}
+        <button
+          type="submit"
+          className="btn btn--primary"
+          disabled={loading || !profile}
+        >
+          {loading ? "Generating questions…" : "Start interview"}
+          {!loading && <ArrowRightIcon size={15} />}
         </button>
       </form>
     </div>

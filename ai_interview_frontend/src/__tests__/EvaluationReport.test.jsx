@@ -38,9 +38,42 @@ describe("EvaluationReport", () => {
     ).toBeInTheDocument();
   });
 
-  test("renders fallback values when report is missing", () => {
+  test("renders loading text when report is missing", () => {
     render(<EvaluationReport report={null} />);
 
-    expect(screen.getAllByText("N/A")).toHaveLength(2);
+    expect(screen.getAllByText("Loading…")).toHaveLength(2);
+  });
+
+  test("color-codes answered and skipped question cards", () => {
+    render(
+      <EvaluationReport
+        questionHistory={[
+          { question: "Explain REST.", status: "answered" },
+          { question: "Explain Docker.", status: "skipped" },
+        ]}
+        report={{
+          score: "50%",
+          correct_answer: 1,
+          improvment_area: ["Review Docker basics."],
+          question_feedback: [
+            {
+              question: "Explain REST.",
+              answer_summary: "Described HTTP verbs.",
+              feedback: "Good answer.",
+            },
+            {
+              question: "Explain Docker.",
+              answer_summary: "Skipped.",
+              feedback: "Try explaining containers next time.",
+            },
+          ],
+        }}
+      />
+    );
+
+    const restCard = screen.getByText("Explain REST.").closest("article");
+    const dockerCard = screen.getByText("Explain Docker.").closest("article");
+    expect(restCard).toHaveClass("is-answered");
+    expect(dockerCard).toHaveClass("is-skipped");
   });
 });

@@ -1,4 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import CollapsibleSection from "./CollapsibleSection";
+import {
+  AwardIcon,
+  BriefcaseIcon,
+  ExternalLinkIcon,
+  FileTextIcon,
+  FolderCodeIcon,
+  GraduationCapIcon,
+  LayersIcon,
+  PlusIcon,
+  TrashIcon,
+  UserIcon,
+} from "./Icons";
+import { normalizeSafeUrl } from "../utils/resumeFormat";
 import {
   createEmptyEducation,
   createEmptyExperience,
@@ -8,7 +22,8 @@ import {
   parseLines,
 } from "../utils/profile";
 
-const DraftListInput = ({ label, items, onChange, placeholder }) => {
+const DraftListInput = ({ label, items, onChange, placeholder, singleLine = false, rows = 3 }) => {
+  const inputId = useId();
   const [text, setText] = useState(items.join(", "));
   const lastEmittedRef = useRef(items.join("\u0000"));
 
@@ -30,20 +45,35 @@ const DraftListInput = ({ label, items, onChange, placeholder }) => {
 
   return (
     <div className="field">
-      <label>
+      <label htmlFor={inputId}>
         <span className="field__label">{label}</span>
-        <textarea
-          rows={2}
+      </label>
+      {singleLine ? (
+        <input
+          id={inputId}
+          name={inputId}
+          type="text"
           value={text}
           onChange={handleChange}
           placeholder={placeholder}
         />
-      </label>
+      ) : (
+        <textarea
+          id={inputId}
+          name={inputId}
+          className="auto-grow-textarea"
+          rows={rows}
+          value={text}
+          onChange={handleChange}
+          placeholder={placeholder}
+        />
+      )}
     </div>
   );
 };
 
 const DraftLinesInput = ({ label, items, onChange, placeholder }) => {
+  const inputId = useId();
   const [text, setText] = useState(items.join("\n"));
   const lastEmittedRef = useRef(items.join("\u0000"));
 
@@ -65,20 +95,82 @@ const DraftLinesInput = ({ label, items, onChange, placeholder }) => {
 
   return (
     <div className="field">
-      <label>
+      <label htmlFor={inputId}>
         <span className="field__label">{label}</span>
-        <textarea
-          rows={3}
-          value={text}
-          onChange={handleChange}
-          placeholder={placeholder}
-        />
       </label>
+      <textarea
+        id={inputId}
+        name={inputId}
+        className="auto-grow-textarea"
+        rows={3}
+        value={text}
+        onChange={handleChange}
+        placeholder={placeholder}
+      />
     </div>
   );
 };
 
-const ProfileReview = ({ profile, onChange }) => {
+const truncatePreview = (text, max = 72) => {
+  const trimmed = (text || "").trim();
+  if (!trimmed) return "";
+  return trimmed.length > max ? `${trimmed.slice(0, max - 1)}…` : trimmed;
+};
+
+const ProfileReview = ({ profile, onChange, onSectionFocus }) => {
+  const [openSections, setOpenSections] = useState({
+    contact: true,
+    summary: true,
+    skills: true,
+    experience: true,
+    education: true,
+    projects: true,
+    certifications: true,
+  });
+  const [certName, setCertName] = useState("");
+  const [certUrl, setCertUrl] = useState("");
+
+  const normalizedCerts = (Array.isArray(profile.certifications)
+    ? profile.certifications
+    : []
+  ).map((item) =>
+    typeof item === "string"
+      ? { name: item, url: "" }
+      : { name: item?.name || "", url: item?.url || "" }
+  );
+
+  const handleAddCertification = () => {
+    const trimmedName = certName.trim();
+    if (!trimmedName) {
+      return;
+    }
+    const next = [
+      ...normalizedCerts,
+      { name: trimmedName, url: certUrl.trim() },
+    ];
+    updateField("certifications", next);
+    setCertName("");
+    setCertUrl("");
+    ensureOpen("certifications");
+  };
+
+  const handleRemoveCertification = (index) => {
+    updateField(
+      "certifications",
+      normalizedCerts.filter((_, entryIndex) => entryIndex !== index)
+    );
+  };
+
+  const toggleSection = (key) => {
+    setOpenSections((current) => ({ ...current, [key]: !current[key] }));
+    onSectionFocus?.(key);
+  };
+
+  const ensureOpen = (key) => {
+    setOpenSections((current) => ({ ...current, [key]: true }));
+    onSectionFocus?.(key);
+  };
+
   const updateField = (field, value) => {
     onChange({ ...profile, [field]: value });
   };
@@ -95,6 +187,9 @@ const ProfileReview = ({ profile, onChange }) => {
       ? [factory(), ...profile[section]]
       : [...profile[section], factory()];
     onChange({ ...profile, [section]: nextEntries });
+    if (section !== "links") {
+      ensureOpen(section);
+    }
   };
 
   const removeEntry = (section, index) => {
@@ -106,8 +201,20 @@ const ProfileReview = ({ profile, onChange }) => {
 
   return (
     <div className="profile-review">
-      <section className="form-section">
-        <h3>Contact details</h3>
+      <CollapsibleSection
+        id="profile-section-contact"
+        title="Contact details"
+        icon={<UserIcon size={15} />}
+        preview={[profile.name, profile.email].filter(Boolean).join(" · ")}
+        complete={Boolean(
+          profile.name?.trim() ||
+            profile.email?.trim() ||
+            profile.phone?.trim() ||
+            profile.links?.length
+        )}
+        open={openSections.contact}
+        onToggle={() => toggleSection("contact")}
+      >
         <div className="form-grid form-grid--three">
           <div className="field">
             <label>
@@ -149,14 +256,15 @@ const ProfileReview = ({ profile, onChange }) => {
             <h4>Links</h4>
             <button
               type="button"
-              className="btn btn--ghost btn--small"
+              className="btn btn--secondary btn--small"
               onClick={() => addEntry("links", createEmptyLink)}
             >
+              <PlusIcon size={13} />
               Add link
             </button>
           </div>
           {profile.links.length === 0 && (
-            <p className="hint">No links added yet.</p>
+            <p className="hint">No links yet.</p>
           )}
           {profile.links.map((link, index) => (
             <div className="inline-row" key={index}>
@@ -187,19 +295,27 @@ const ProfileReview = ({ profile, onChange }) => {
               />
               <button
                 type="button"
-                className="btn btn--ghost btn--small"
+                className="btn btn--ghost btn--small btn--danger-text"
                 onClick={() => removeEntry("links", index)}
                 aria-label={`Remove link ${index + 1}`}
               >
+                <TrashIcon size={13} />
                 Remove
               </button>
             </div>
           ))}
         </div>
-      </section>
+      </CollapsibleSection>
 
-      <section className="form-section">
-        <h3>Summary</h3>
+      <CollapsibleSection
+        id="profile-section-summary"
+        title="Summary"
+        icon={<FileTextIcon size={15} />}
+        preview={truncatePreview(profile.summary)}
+        complete={Boolean(profile.summary?.trim())}
+        open={openSections.summary}
+        onToggle={() => toggleSection("summary")}
+      >
         <div className="field">
           <label>
             <span className="field__label">Professional summary</span>
@@ -207,35 +323,63 @@ const ProfileReview = ({ profile, onChange }) => {
               rows={4}
               value={profile.summary}
               onChange={(event) => updateField("summary", event.target.value)}
-              placeholder="Short summary of your background and goals"
+              placeholder="Brief professional summary"
             />
           </label>
         </div>
-      </section>
+      </CollapsibleSection>
 
-      <section className="form-section">
-        <h3>Skills</h3>
+      <CollapsibleSection
+        id="profile-section-skills"
+        title="Skills"
+        icon={<LayersIcon size={15} />}
+        count={profile.skills.length}
+        preview={truncatePreview(profile.skills.join(", "))}
+        complete={profile.skills.length > 0}
+        open={openSections.skills}
+        onToggle={() => toggleSection("skills")}
+      >
         <DraftListInput
           label="Skills (comma-separated)"
           items={profile.skills}
           onChange={(next) => updateField("skills", next)}
           placeholder="Python, FastAPI, SQL"
         />
-      </section>
+        {profile.skills.length > 0 && (
+          <ul className="chip-list" aria-label="Saved skills preview">
+            {profile.skills.map((skill, index) => (
+              <li className="chip" key={`${skill}-${index}`}>
+                {skill}
+              </li>
+            ))}
+          </ul>
+        )}
+      </CollapsibleSection>
 
-      <section className="form-section">
-        <div className="subsection__header">
-          <h3>Experience</h3>
+      <CollapsibleSection
+        id="profile-section-experience"
+        title="Experience"
+        icon={<BriefcaseIcon size={15} />}
+        count={profile.experience.length}
+        preview={truncatePreview(
+          profile.experience.map((item) => item.title || item.company).filter(Boolean).join(" · ")
+        )}
+        complete={profile.experience.length > 0}
+        open={openSections.experience}
+        onToggle={() => toggleSection("experience")}
+        actions={
           <button
             type="button"
-            className="btn btn--ghost btn--small"
+            className="btn btn--secondary btn--small"
             onClick={() => addEntry("experience", createEmptyExperience, true)}
           >
+            <PlusIcon size={13} />
             Add experience
           </button>
-        </div>
+        }
+      >
         {profile.experience.length === 0 && (
-          <p className="hint">No experience entries yet.</p>
+          <p className="hint">No experience yet.</p>
         )}
         {profile.experience.map((entry, index) => (
           <div className="entry-card" key={index}>
@@ -315,33 +459,47 @@ const ProfileReview = ({ profile, onChange }) => {
               onChange={(next) =>
                 updateEntry("experience", index, { bullets: next })
               }
-              placeholder="Describe what you did"
+              placeholder="Achievements and responsibilities"
             />
-            <button
-              type="button"
-              className="btn btn--ghost btn--small btn--danger-text"
-              onClick={() => removeEntry("experience", index)}
-              aria-label={`Remove experience ${index + 1}`}
-            >
-              Remove experience
-            </button>
+            <div className="entry-card__footer">
+              <button
+                type="button"
+                className="btn btn--ghost btn--small btn--danger-text"
+                onClick={() => removeEntry("experience", index)}
+                aria-label={`Remove experience ${index + 1}`}
+              >
+                <TrashIcon size={13} />
+                Remove experience
+              </button>
+            </div>
           </div>
         ))}
-      </section>
+      </CollapsibleSection>
 
-      <section className="form-section">
-        <div className="subsection__header">
-          <h3>Education</h3>
+      <CollapsibleSection
+        id="profile-section-education"
+        title="Education"
+        icon={<GraduationCapIcon size={15} />}
+        count={profile.education.length}
+        preview={truncatePreview(
+          profile.education.map((item) => item.degree || item.institution).filter(Boolean).join(" · ")
+        )}
+        complete={profile.education.length > 0}
+        open={openSections.education}
+        onToggle={() => toggleSection("education")}
+        actions={
           <button
             type="button"
-            className="btn btn--ghost btn--small"
+            className="btn btn--secondary btn--small"
             onClick={() => addEntry("education", createEmptyEducation, true)}
           >
+            <PlusIcon size={13} />
             Add education
           </button>
-        </div>
+        }
+      >
         {profile.education.length === 0 && (
-          <p className="hint">No education entries yet.</p>
+          <p className="hint">No education yet.</p>
         )}
         {profile.education.map((entry, index) => {
           const isSchool = entry.education_level === "school";
@@ -362,7 +520,9 @@ const ProfileReview = ({ profile, onChange }) => {
                     }
                   >
                     <option value="school">School (Class 10th / 12th)</option>
-                    <option value="graduation">Graduation (Bachelor&apos;s)</option>
+                    <option value="graduation">
+                      Graduation (Bachelor&apos;s)
+                    </option>
                     <option value="post_graduation">
                       Post Graduation (Master&apos;s)
                     </option>
@@ -555,40 +715,53 @@ const ProfileReview = ({ profile, onChange }) => {
                   </div>
                 </div>
               )}
-              <button
-                type="button"
-                className="btn btn--ghost btn--small btn--danger-text"
-                onClick={() => removeEntry("education", index)}
-                aria-label={`Remove education ${index + 1}`}
-              >
-                Remove education
-              </button>
+
+              <div className="entry-card__footer">
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--small btn--danger-text"
+                  onClick={() => removeEntry("education", index)}
+                  aria-label={`Remove education ${index + 1}`}
+                >
+                  <TrashIcon size={13} />
+                  Remove education
+                </button>
+              </div>
             </div>
           );
         })}
-      </section>
+      </CollapsibleSection>
 
-      <section className="form-section">
-        <div className="subsection__header">
-          <h3>Projects</h3>
+      <CollapsibleSection
+        id="profile-section-projects"
+        title="Projects"
+        icon={<FolderCodeIcon size={15} />}
+        count={profile.projects.length}
+        preview={truncatePreview(
+          profile.projects.map((item) => item.name).filter(Boolean).join(" · ")
+        )}
+        complete={profile.projects.length > 0}
+        open={openSections.projects}
+        onToggle={() => toggleSection("projects")}
+        actions={
           <button
             type="button"
-            className="btn btn--ghost btn--small"
+            className="btn btn--secondary btn--small"
             onClick={() => addEntry("projects", createEmptyProject, true)}
           >
+            <PlusIcon size={13} />
             Add project
           </button>
-        </div>
+        }
+      >
         {profile.projects.length === 0 && (
-          <p className="hint">No project entries yet.</p>
+          <p className="hint">No projects yet.</p>
         )}
         {profile.projects.map((entry, index) => (
           <div className="entry-card" key={index}>
             <div className="field">
               <label>
-                <span className="field__label">
-                  Project {index + 1} name
-                </span>
+                <span className="field__label">Project {index + 1} name</span>
                 <input
                   type="text"
                   value={entry.name}
@@ -607,46 +780,149 @@ const ProfileReview = ({ profile, onChange }) => {
                   Project {index + 1} description
                 </span>
                 <textarea
-                  rows={4}
+                  className="auto-grow-textarea"
+                  rows={5}
                   value={entry.description}
                   onChange={(event) =>
                     updateEntry("projects", index, {
                       description: event.target.value,
                     })
                   }
-                  placeholder="Describe what the project does and its key features, highlights, or outcomes"
+                  placeholder="What it does and what you built"
                 />
               </label>
             </div>
             <DraftListInput
               label={`Project ${index + 1} tech (comma-separated)`}
               items={entry.tech}
+              singleLine
               onChange={(next) =>
                 updateEntry("projects", index, { tech: next })
               }
               placeholder="Python, React"
             />
-            <button
-              type="button"
-              className="btn btn--ghost btn--small btn--danger-text"
-              onClick={() => removeEntry("projects", index)}
-              aria-label={`Remove project ${index + 1}`}
-            >
-              Remove project
-            </button>
+            <div className="entry-card__footer">
+              <button
+                type="button"
+                className="btn btn--ghost btn--small btn--danger-text"
+                onClick={() => removeEntry("projects", index)}
+                aria-label={`Remove project ${index + 1}`}
+              >
+                <TrashIcon size={13} />
+                Remove project
+              </button>
+            </div>
           </div>
         ))}
-      </section>
+      </CollapsibleSection>
 
-      <section className="form-section">
-        <h3>Certifications</h3>
-        <DraftLinesInput
-          label="Certifications (one per line)"
-          items={profile.certifications}
-          onChange={(next) => updateField("certifications", next)}
-          placeholder="Certificate names"
-        />
-      </section>
+      <CollapsibleSection
+        id="profile-section-certifications"
+        title="Certifications"
+        icon={<AwardIcon size={15} />}
+        count={normalizedCerts.length}
+        preview={truncatePreview(
+          normalizedCerts
+            .map((cert) => cert.name)
+            .filter(Boolean)
+            .join(" · ")
+        )}
+        complete={normalizedCerts.length > 0}
+        open={openSections.certifications}
+        onToggle={() => toggleSection("certifications")}
+      >
+        {normalizedCerts.length > 0 ? (
+          <ul className="cert-bullet-list" aria-label="Certifications">
+            {normalizedCerts.map((cert, index) => {
+              const safeHref = normalizeSafeUrl(cert.url);
+              return (
+                <li className="cert-bullet-item" key={`${cert.name}-${index}`}>
+                  <div className="cert-bullet-item__main">
+                    <span className="cert-bullet-item__name">{cert.name}</span>
+                    {safeHref && (
+                      <a
+                        className="cert-bullet-item__link"
+                        href={safeHref}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <ExternalLinkIcon size={12} />
+                        View credential
+                      </a>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--small btn--danger-text"
+                    onClick={() => handleRemoveCertification(index)}
+                    aria-label={`Remove certification ${index + 1}`}
+                  >
+                    <TrashIcon size={13} />
+                    Remove
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="hint">
+            No certifications found in your resume. Add a certificate name and
+            optional verification link below.
+          </p>
+        )}
+
+        <div className="entry-card cert-add-card">
+          <div className="form-grid form-grid--two">
+            <div className="field">
+              <label>
+                <span className="field__label">Certificate name</span>
+                <input
+                  type="text"
+                  value={certName}
+                  onChange={(event) => setCertName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      handleAddCertification();
+                    }
+                  }}
+                  placeholder="e.g. AWS Certified Cloud Practitioner"
+                />
+              </label>
+            </div>
+            <div className="field">
+              <label>
+                <span className="field__label">
+                  Certificate link (optional)
+                </span>
+                <input
+                  type="url"
+                  value={certUrl}
+                  onChange={(event) => setCertUrl(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      handleAddCertification();
+                    }
+                  }}
+                  placeholder="https://..."
+                />
+              </label>
+            </div>
+          </div>
+          <div>
+            <button
+              type="button"
+              className="btn btn--secondary btn--small"
+              onClick={handleAddCertification}
+              disabled={!certName.trim()}
+            >
+              <PlusIcon size={13} />
+              Add certification
+            </button>
+          </div>
+        </div>
+      </CollapsibleSection>
     </div>
   );
 };

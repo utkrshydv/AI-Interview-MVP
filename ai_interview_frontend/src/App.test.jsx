@@ -22,12 +22,12 @@ describe("App shell", () => {
       screen.getByRole("heading", { name: /review your profile/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/synthetic demo data/i)).toBeInTheDocument();
-    expect(screen.getByLabelText("Full name")).toHaveValue("Jordan Taylor");
+    expect(screen.getByLabelText("Full name")).toHaveValue("Utkarsh Yadav");
 
     const stored = JSON.parse(
       window.sessionStorage.getItem("ai_interview_profile")
     );
-    expect(stored.name).toBe("Jordan Taylor");
+    expect(stored.name).toBe("Utkarsh Yadav");
   });
 
   test("navigates between tools and resets the session", () => {

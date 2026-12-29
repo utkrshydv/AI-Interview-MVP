@@ -14,6 +14,14 @@ import {
   startInterviewSession,
   submitInterviewAnswer,
 } from "../services/interviewApi";
+import { cleanTranscript, fetchSpeechStatus } from "../services/speechApi";
+
+vi.mock("../services/speechApi", () => ({
+  fetchSpeechStatus: vi.fn(),
+  synthesizeSpeech: vi.fn(),
+  transcribeAudio: vi.fn(),
+  cleanTranscript: vi.fn(),
+}));
 
 vi.mock("../services/interviewApi", () => ({
   generateInterviewQuestionsFromProfile: vi.fn(),
@@ -53,6 +61,13 @@ const mockSpeechEnvironment = () => {
 describe("InterviewPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    window.sessionStorage.clear();
+    fetchSpeechStatus.mockResolvedValue({
+      provider: "browser",
+      configured: false,
+      tts_available: false,
+      stt_available: false,
+    });
     mockSpeechEnvironment();
     delete window.SpeechRecognition;
     delete window.webkitSpeechRecognition;
@@ -248,5 +263,38 @@ describe("InterviewPage", () => {
         skip: false,
       });
     });
+  });
+
+  test("cleans up the transcript and allows undoing the cleanup", async () => {
+    cleanTranscript.mockResolvedValueOnce({
+      cleaned_transcript: "I use FastAPI and pytest daily.",
+    });
+    generateInterviewQuestionsFromProfile.mockResolvedValueOnce({
+      session_id: "sess-1",
+    });
+    startInterviewSession.mockResolvedValueOnce({
+      introText: "Welcome!",
+      firstQuestion: "Question 1",
+    });
+
+    render(<InterviewPage profile={PROFILE} jobDescription="Backend role" />);
+    fireEvent.click(screen.getByRole("button", { name: /start interview/i }));
+    await screen.findByText("Question 1");
+
+    const answerBox = screen.getByLabelText("Your answer");
+    fireEvent.change(answerBox, {
+      target: { value: "i use fast a p i and pie test daily" },
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /clean up transcript/i })
+    );
+
+    await waitFor(() => {
+      expect(answerBox).toHaveValue("I use FastAPI and pytest daily.");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /undo cleanup/i }));
+    expect(answerBox).toHaveValue("i use fast a p i and pie test daily");
   });
 });

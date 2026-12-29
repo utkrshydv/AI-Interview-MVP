@@ -21,12 +21,14 @@ from schemas.improve import ImproveLLMResponse
 from schemas.interview import EvaluationReport
 from schemas.match import MatchAnalysis
 from schemas.resume import ResumeProfile
+from schemas.speech import CleanTranscriptResponse
 from services.prompts import (
     build_evaluation_prompt,
     build_improve_prompt,
     build_match_prompt,
     build_question_generation_prompt,
     build_resume_parse_prompt,
+    build_transcript_cleanup_prompt,
 )
 
 logger = logging.getLogger(__name__)
@@ -253,7 +255,9 @@ class InterviewAIClient:
         data = await self._complete_json(prompt)
 
         raw_questions = data.get("questions")
+        raw_spoken_questions = data.get("spoken_questions")
         intro_text = data.get("introText")
+        raw_spoken_intro = data.get("spokenIntroText")
         raw_name = data.get("candidate_name", "Candidate")
 
         questions = (
@@ -261,6 +265,17 @@ class InterviewAIClient:
             if isinstance(raw_questions, list)
             else []
         )
+        questions = questions[:10]
+
+        spoken_list = (
+            [q.strip() if isinstance(q, str) else "" for q in raw_spoken_questions]
+            if isinstance(raw_spoken_questions, list)
+            else []
+        )
+        spoken_questions = [
+            spoken_list[idx] if idx < len(spoken_list) and spoken_list[idx] else q
+            for idx, q in enumerate(questions)
+        ]
 
         if (
             not questions
@@ -274,9 +289,18 @@ class InterviewAIClient:
                 detail="AI service returned incomplete interview questions.",
             )
 
+        clean_intro = intro_text.strip()
+        spoken_intro = (
+            raw_spoken_intro.strip()
+            if isinstance(raw_spoken_intro, str) and raw_spoken_intro.strip()
+            else clean_intro
+        )
+
         return {
-            "questions": questions[:10],
-            "introText": intro_text.strip(),
+            "questions": questions,
+            "spoken_questions": spoken_questions,
+            "introText": clean_intro,
+            "spokenIntroText": spoken_intro,
             "candidate_name": raw_name.strip() or "Candidate",
         }
 
@@ -285,3 +309,17 @@ class InterviewAIClient:
         prompt = build_evaluation_prompt(answers)
         report = await self._complete_structured(prompt, EvaluationReport)
         return report.model_dump()
+
+    async def clean_transcript(
+        self,
+        transcript: str,
+        question: str = "",
+        language: str = "en-IN",
+    ) -> CleanTranscriptResponse:
+        """Lightly clean a raw speech transcript without altering meaning or emotion."""
+        prompt = build_transcript_cleanup_prompt(
+            transcript=transcript,
+            question=question,
+            language=language,
+        )
+        return await self._complete_structured(prompt, CleanTranscriptResponse)

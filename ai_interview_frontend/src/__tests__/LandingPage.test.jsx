@@ -21,9 +21,10 @@ describe("LandingPage", () => {
       <LandingPage onProfileParsed={vi.fn()} onLoadDemo={onLoadDemo} />
     );
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /try synthetic demo resume/i })
-    );
+    const demoButtons = screen.getAllByRole("button", {
+      name: /explore with synthetic demo data/i,
+    });
+    fireEvent.click(demoButtons[0]);
 
     expect(onLoadDemo).toHaveBeenCalledTimes(1);
     expect(parseResumePdf).not.toHaveBeenCalled();
@@ -57,7 +58,7 @@ describe("LandingPage", () => {
     });
     expect(screen.getByText(/selected: resume.pdf/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /parse resume/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^parse resume$/i }));
 
     await waitFor(() => {
       expect(parseResumePdf).toHaveBeenCalledWith(pdfFile);
@@ -77,10 +78,24 @@ describe("LandingPage", () => {
     fireEvent.change(screen.getByLabelText("Resume PDF"), {
       target: { files: [makePdfFile()] },
     });
-    fireEvent.click(screen.getByRole("button", { name: /parse resume/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^parse resume$/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /no readable text could be extracted/i
     );
+  });
+
+  test("switches workspace explorer tabs", () => {
+    render(<LandingPage onProfileParsed={vi.fn()} onLoadDemo={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: /improve/i }));
+    expect(
+      screen.getByRole("heading", { name: /before-and-after clarity/i })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /preview/i }));
+    expect(
+      screen.getByRole("heading", { name: /clean, ats-ready output/i })
+    ).toBeInTheDocument();
   });
 });

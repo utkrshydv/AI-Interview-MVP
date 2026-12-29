@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import App from "./App";
 
 describe("App shell", () => {
@@ -11,11 +11,13 @@ describe("App shell", () => {
     render(<App />);
 
     expect(
-      screen.getByRole("heading", { name: /prepare for your next role/i })
+      screen.getByRole("heading", { name: /practice the interview\. fix the resume/i })
     ).toBeInTheDocument();
 
     fireEvent.click(
-      screen.getByRole("button", { name: /try synthetic demo resume/i })
+      screen.getAllByRole("button", {
+        name: /explore with synthetic demo data/i,
+      })[0]
     );
 
     expect(
@@ -34,7 +36,9 @@ describe("App shell", () => {
     render(<App />);
 
     fireEvent.click(
-      screen.getByRole("button", { name: /try synthetic demo resume/i })
+      screen.getAllByRole("button", {
+        name: /explore with synthetic demo data/i,
+      })[0]
     );
     fireEvent.click(screen.getByRole("button", { name: "Match" }));
 
@@ -59,7 +63,7 @@ describe("App shell", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /start over/i }));
     expect(
-      screen.getByRole("heading", { name: /prepare for your next role/i })
+      screen.getByRole("heading", { name: /practice the interview\. fix the resume/i })
     ).toBeInTheDocument();
     expect(
       window.sessionStorage.getItem("ai_interview_profile")

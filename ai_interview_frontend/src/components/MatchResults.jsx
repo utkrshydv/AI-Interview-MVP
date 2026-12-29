@@ -332,8 +332,9 @@ const MatchResults = ({ result, roleTitle, onNavigate }) => {
         ))}
       </div>
 
-      {showRequirements && (
-        <section className="result-section">
+      <div key={sectionTab} className="view-transition match-sections-stack">
+        {showRequirements && (
+          <section className="result-section">
           <h3>Requirement evidence</h3>
           {result.requirement_breakdown.length === 0 ? (
             <p className="hint">No requirements identified.</p>
@@ -432,7 +433,8 @@ const MatchResults = ({ result, roleTitle, onNavigate }) => {
             </div>
           </div>
         </section>
-      )}
+        )}
+      </div>
     </div>
   );
 };

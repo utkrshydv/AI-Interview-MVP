@@ -27,14 +27,14 @@ export const BrandMark = ({ size = 22, className = "" }) => (
     focusable="false"
     className={`brand-mark ${className}`.trim()}
   >
-    <rect width="24" height="24" rx="6" fill="currentColor" />
+    <rect width="24" height="24" rx="4" fill="#171717" />
     <path
-      d="M7 8.5h10M7 12h6.5M7 15.5h4.5"
+      d="M6.5 8h11M6.5 12h7M6.5 16h4.5"
       stroke="#FFFFFF"
-      strokeWidth="1.8"
-      strokeLinecap="round"
+      strokeWidth="2"
+      strokeLinecap="square"
     />
-    <circle cx="16.5" cy="15.25" r="2.25" fill="#C7C2FF" />
+    <rect x="14.5" y="13.5" width="3.5" height="3.5" fill="#C8F169" />
   </svg>
 );
 

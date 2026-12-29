@@ -5,7 +5,8 @@ import MatchPage from "./pages/MatchPage";
 import ImprovePage from "./pages/ImprovePage";
 import PreviewPage from "./pages/PreviewPage";
 import InterviewPage from "./pages/InterviewPage";
-import { BrandMark, RotateCcwIcon } from "./components/Icons";
+import { RotateCcwIcon } from "./components/Icons";
+import logoFull from "./assets/images/logo-full.png";
 import { DEMO_PROFILE } from "./data/demoProfile";
 import { createEmptyProfile, normalizeProfile } from "./utils/profile";
 import { clearTtsCache } from "./utils/speechSynthesis";
@@ -129,99 +130,145 @@ function App() {
     writeSession(STORAGE_KEYS.interviewSession, null);
   };
 
+  const isLanding = view === "landing";
+
   return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div className="app-header__inner">
-          <button
-            type="button"
-            className="brand"
-            onClick={() => handleNavigate("landing")}
-          >
-            <BrandMark size={22} />
-            <span>AI Interview Platform</span>
-          </button>
+    <div
+      className={`app-shell ${isLanding ? "app-shell--vibrant" : ""}`}
+      data-view={view}
+    >
+      {isLanding ? (
+        <header className="vm-header">
+          <div className="vm-header__inner">
+            <button
+              type="button"
+              className="vm-brand"
+              onClick={() => handleNavigate("landing")}
+              aria-label="AI Interview Platform"
+            >
+              <img
+                src={logoFull}
+                alt="AI Interview Platform"
+                className="vm-brand__logo"
+                width={611}
+                height={120}
+              />
+            </button>
 
-          <nav className="app-nav" aria-label="Primary">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={view === item.id ? "is-active" : ""}
-                aria-current={view === item.id ? "page" : undefined}
-                disabled={!profile}
-                onClick={() => handleNavigate(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
+            <nav className="vm-nav" aria-label="Primary">
+              <a href="#features">Features</a>
+              <a href="#how-it-works">How it works</a>
+              <a href="#showcase">Showcase</a>
+            </nav>
 
-          <div className="app-header__actions">
-            {isDemo && <span className="badge badge--demo">Demo data</span>}
-            {profile && (
-              <button
-                type="button"
-                className="btn btn--ghost btn--small"
-                onClick={handleReset}
-              >
-                <RotateCcwIcon size={14} />
-                Start over
-              </button>
-            )}
+            <a href="#get-started" className="vm-header__cta">
+              Get started
+            </a>
           </div>
-        </div>
-      </header>
+        </header>
+      ) : (
+        <header className="app-header">
+          <div className="app-header__inner">
+            <button
+              type="button"
+              className="brand"
+              onClick={() => handleNavigate("landing")}
+              aria-label="AI Interview Platform"
+            >
+              <img
+                src={logoFull}
+                alt="AI Interview Platform"
+                className="brand__logo"
+                width={611}
+                height={120}
+              />
+            </button>
+
+            <nav className="app-nav" aria-label="Primary">
+              {NAV_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={view === item.id ? "is-active" : ""}
+                  aria-current={view === item.id ? "page" : undefined}
+                  disabled={!profile}
+                  onClick={() => handleNavigate(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+
+            <div className="app-header__actions">
+              {isDemo && <span className="badge badge--demo">Demo data</span>}
+              {profile && (
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--small"
+                  onClick={handleReset}
+                >
+                  <RotateCcwIcon size={14} />
+                  Start over
+                </button>
+              )}
+            </div>
+          </div>
+        </header>
+      )}
 
       <main className="app-main">
-        {view === "landing" && (
-          <LandingPage
-            onProfileParsed={handleProfileParsed}
-            onLoadDemo={handleLoadDemo}
-          />
-        )}
+        <div key={view} className={isLanding ? undefined : "view-transition"}>
+          {view === "landing" && (
+            <LandingPage
+              onProfileParsed={handleProfileParsed}
+              onLoadDemo={handleLoadDemo}
+            />
+          )}
 
-        {view === "profile" && (
-          <ProfileHub
-            profile={profile}
-            onChange={setProfile}
-            isDemo={isDemo}
-            onNavigate={handleNavigate}
-          />
-        )}
+          {view === "profile" && (
+            <ProfileHub
+              profile={profile}
+              onChange={setProfile}
+              isDemo={isDemo}
+              onNavigate={handleNavigate}
+            />
+          )}
 
-        {view === "match" && (
-          <MatchPage
-            profile={profile}
-            jobDescription={jobDescription}
-            onJobDescriptionChange={setJobDescription}
-            onNavigate={handleNavigate}
-          />
-        )}
+          {view === "match" && (
+            <MatchPage
+              profile={profile}
+              jobDescription={jobDescription}
+              onJobDescriptionChange={setJobDescription}
+              onNavigate={handleNavigate}
+            />
+          )}
 
-        {view === "improve" && (
-          <ImprovePage
-            profile={profile}
-            jobDescription={jobDescription}
-            onJobDescriptionChange={setJobDescription}
-            onApplySuggestion={setProfile}
-          />
-        )}
+          {view === "improve" && (
+            <ImprovePage
+              profile={profile}
+              jobDescription={jobDescription}
+              onJobDescriptionChange={setJobDescription}
+              onApplySuggestion={setProfile}
+            />
+          )}
 
-        {view === "preview" && <PreviewPage profile={profile} />}
+          {view === "preview" && <PreviewPage profile={profile} />}
 
-        {view === "interview" && (
-          <InterviewPage
-            profile={profile}
-            jobDescription={jobDescription}
-          />
-        )}
+          {view === "interview" && (
+            <InterviewPage
+              profile={profile}
+              jobDescription={jobDescription}
+            />
+          )}
+        </div>
       </main>
 
-      <footer className="app-footer">
-        Session data stays in this tab. AI output requires review. Interview
-        sessions are temporary.
-      </footer>
+      {!isLanding && (
+        <footer className="app-footer">
+          Session data stays in this tab. AI output requires review. Interview
+          sessions are temporary.
+        </footer>
+      )}
     </div>
   );
 }

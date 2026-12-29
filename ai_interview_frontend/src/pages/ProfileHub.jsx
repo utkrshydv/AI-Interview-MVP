@@ -138,7 +138,7 @@ const ProfileHub = ({ profile, onChange, isDemo, onNavigate }) => {
                   {done ? (
                     <CheckCircleIcon
                       size={14}
-                      style={{ color: "var(--success-ink)" }}
+                      className="section-nav__check"
                     />
                   ) : (
                     <span className="section-status-dot" aria-hidden="true" />

@@ -62,7 +62,7 @@ export const getExperienceEntries = (profile) =>
       company: asText(entry?.company),
       title: [asText(entry?.title), asText(entry?.company)]
         .filter(Boolean)
-        .join(" — "),
+        .join(" · "),
       dates: formatDateRange(entry?.start_date, entry?.end_date),
       bullets: (Array.isArray(entry?.bullets) ? entry.bullets : [])
         .map(asText)
@@ -84,7 +84,7 @@ export const getEducationEntries = (profile) =>
           institution: classLabel ? asText(entry?.institution) : "",
           title: [classLabel, asText(entry?.institution)]
             .filter(Boolean)
-            .join(" — "),
+            .join(" · "),
           meta: [
             asText(entry?.board),
             asText(entry?.passing_year),
@@ -100,7 +100,7 @@ export const getEducationEntries = (profile) =>
       return {
         heading: degree || institution,
         institution: degree ? institution : "",
-        title: [degree, institution].filter(Boolean).join(" — "),
+        title: [degree, institution].filter(Boolean).join(" · "),
         meta: [
           formatDateRange(entry?.start_year, entry?.end_year) ||
             asText(entry?.dates),

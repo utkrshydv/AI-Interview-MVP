@@ -587,7 +587,7 @@ const InterviewPage = ({ profile, jobDescription = "" }) => {
           <span>
             {errorMessage}
             {/session not found/i.test(errorMessage)
-              ? " The server may have restarted — start a new interview to continue."
+              ? " The server may have restarted. Start a new interview to continue."
               : ""}
           </span>
           {/session not found/i.test(errorMessage) && (

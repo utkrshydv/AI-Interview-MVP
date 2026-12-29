@@ -69,7 +69,7 @@ describe("LaTeX export", () => {
     expect(tex).toContain("Builds \\$ APIs with 20\\% faster responses.");
     expect(tex).toContain("C++, Python, React");
     expect(tex).toContain("CBSE $\\cdot$ 2022 $\\cdot$ 92\\%");
-    expect(tex).toContain("Class 12th --- Springfield High");
+    expect(tex).toContain("Class 12th $\\cdot$ Springfield High");
     expect(tex).toContain("CGPA: 3.8/4.0");
     expect(tex).toContain("Recipe\\_Box");
     expect(tex).toContain("Cut costs by 20\\%");

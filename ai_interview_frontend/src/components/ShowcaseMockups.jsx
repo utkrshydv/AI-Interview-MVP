@@ -311,7 +311,7 @@ export const ProfileMockup = () => (
         <div className="sm-p-progress">
           <div className="sm-row-between" style={{ fontSize: "0.6875rem", fontWeight: 700 }}>
             <span>Completeness</span>
-            <span style={{ fontFamily: "var(--font-mono)" }}>100%</span>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>100%</span>
           </div>
           <div className="sm-p-progress-bar" />
         </div>

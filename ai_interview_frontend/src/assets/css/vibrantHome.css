@@ -140,10 +140,10 @@ html {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.09em;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
   text-transform: uppercase;
   color: #171717;
 }
@@ -151,11 +151,13 @@ html {
 .vm-kicker__tag {
   display: inline-flex;
   align-items: center;
-  padding: 3px 7px;
+  padding: 3px 8px;
   border-radius: 3px;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.6875rem;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
   color: #171717;
   background: #c8f169;
 }
@@ -331,11 +333,11 @@ html {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-family: var(--font-mono);
-  font-size: 0.71875rem;
-  font-weight: 500;
-  color: #686868;
-  letter-spacing: 0.02em;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #525252;
+  letter-spacing: 0;
 }
 
 .vm-spec-dot {
@@ -456,9 +458,9 @@ html {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.6875rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -483,10 +485,10 @@ html {
   background: #c8f169;
   border: 1.5px solid #171717;
   color: #171717;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-family: var(--font-sans);
+  font-size: 0.71875rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
   box-shadow: 3px 3px 0 #171717;
 }
 
@@ -508,8 +510,9 @@ html {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-family: var(--font-sans);
+  font-size: 0.71875rem;
+  font-weight: 600;
   color: #686868;
 }
 
@@ -615,9 +618,11 @@ html {
 .vm-workflow-card--lime { box-shadow: inset 0 4px 0 #9ed422; }
 
 .vm-workflow-card__num {
-  font-family: var(--font-mono);
-  font-size: 0.71875rem;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
   color: #686868;
 }
 
@@ -705,11 +710,12 @@ html {
 
 .vm-metric-strip strong {
   display: block;
-  font-family: var(--font-mono);
-  font-size: clamp(0.95rem, 1.3vw, 1.125rem);
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 1.35vw, 1.1875rem);
   font-weight: 700;
   color: #171717;
   letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 

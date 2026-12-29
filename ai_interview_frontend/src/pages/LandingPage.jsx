@@ -410,7 +410,7 @@ const LandingPage = ({ onProfileParsed, onLoadDemo }) => {
                 <h2>Know exactly where you stand.</h2>
                 <p>
                   Every job requirement is checked strictly against quotes in
-                  your resume — no opaque black-box ratings, no fabricated skill
+                  your resume: no opaque black-box ratings, no fabricated skill
                   claims.
                 </p>
                 <div className="vm-metric-strip">

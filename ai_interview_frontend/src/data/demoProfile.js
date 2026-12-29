@@ -54,7 +54,7 @@ export const DEMO_PROFILE = {
       ],
     },
     {
-      title: "Undergraduate Research Assistant — ML Systems",
+      title: "Undergraduate Research Assistant (ML Systems)",
       company: "KIIT AI Study Group",
       start_date: "Jan 2025",
       end_date: "Apr 2025",
@@ -102,7 +102,7 @@ export const DEMO_PROFILE = {
   ],
   certifications: [
     {
-      name: "DeepLearning.AI — Building Systems with LLMs",
+      name: "DeepLearning.AI: Building Systems with LLMs",
       url: "https://example.com/certificates/llm-systems",
     },
     {

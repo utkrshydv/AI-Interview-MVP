@@ -1,60 +1,36 @@
 # AI Interview Platform
 
-A resume-aware interview preparation workspace that turns one reviewed profile into job matching (1–5 roles), grounded resume rewrites, ATS-friendly preview, and mock technical interviews with voice and text.
+Upload your resume once, see how well it fits a job, improve it without making anything up, and practice the interview out loud.
 
-Built with a **FastAPI** backend and **React + Vite** frontend, powered by any OpenAI-compatible LLM API (plus optional **Gnani.ai** TTS/STT).
+## Working Demo
 
-## Features
+![AI Interview Platform workflow demo](./assets/workflow_demo.gif)
 
-- **Shared profile hub:** Upload a PDF resume or load the one-click demo profile, then review and edit every section (including bulleted certifications with optional verification links) once for all tools.
-- **Resume ↔ JD match:** Split-layout comparison dashboard with circular score rings, deterministic `70/30` weighted evidence scoring for 1–5 job descriptions, and an evidence viewer.
-- **Grounded resume improvement:** Side-by-side before/after rewrites verified against your profile, with one-click copy and apply to profile.
-- **Resume preview:** Clean, ATS-friendly A4 document layout updated live from your profile.
-- **Practice interview:** Resume-aware questions with **Gnani.ai** natural TTS (with LLM pronunciation variants, `48 kHz` audio, and caching), live browser speech-to-text, optional **LLM transcript cleanup** (preserves meaning and emotion), and typed answers always available.
-- **Practice report:** Color-coded answered/skipped question feedback cards, sample answers, overall score, and actionable improvement notes.
+## What It Does
 
-## Local Setup
+Most job prep tools make you copy and paste your resume everywhere. This app keeps everything in one simple workspace:
 
-1. **Backend** (`http://localhost:8000`):
-   ```bash
-   cd ai_interview_service
-   python -m venv venv
-   # Windows PowerShell: .\venv\Scripts\Activate.ps1
-   # macOS/Linux: source venv/bin/activate
-   pip install -r requirements.txt
-   cp .env.example .env   # Set OPENAI_API_KEY (and optional GNANI_API_KEY)
-   fastapi dev main.py
-   ```
-2. **Frontend** (`http://localhost:5173`):
-   ```bash
-   cd ai_interview_frontend
-   npm install
-   npm run dev
-   ```
-3. **Tests:**
-   - Backend: `python -m unittest discover -s tests -v` (from `ai_interview_service`)
-   - Frontend: `npm test` (from `ai_interview_frontend`)
+1. **Profile**
+   Upload a PDF resume (or load the built-in sample profile) and edit your details once. Every other tool pulls from this profile automatically.
 
-## Deploying Your Public Demo (Render + Vercel)
+2. **Match**
+   Paste up to 5 job descriptions to see how well your resume actually supports each requirement. You get a clear 70/30 score (required vs. preferred), matching skills, gaps, and exact quotes from your resume as proof.
 
-### 1. Backend on Render
-1. Push your repo to GitHub (`.env` is gitignored).
-2. On [Render](https://render.com/), create a **New Blueprint** from this repository (it detects [`render.yaml`](render.yaml)) or create a **Web Service** with root dir `ai_interview_service`:
-   - Build: `pip install -r requirements.txt`
-   - Start: `uvicorn main:app --host 0.0.0.0 --port $PORT`
-   - Health check: `/health`
-   - Keep **1 instance** (interview sessions are stored in memory).
-3. Add environment variables in the Render dashboard:
-   - `OPENAI_API_KEY` (required)
-   - `OPENAI_BASE_URL` / `OPENAI_MODEL` (defaults to Gemini `gemini-2.5-flash`)
-   - `GNANI_API_KEY` (optional, enables Gnani TTS/STT)
-   - `GNANI_TTS_VOICE` (optional, e.g. `Mahendra` or `Sunaina`)
-   - `CORS_ORIGINS` = `["https://your-app.vercel.app"]`
+3. **Improve**
+   Get prioritized, side-by-side before-and-after rewrites based strictly on facts already in your profile. No invented metrics or fake experience. Copy any suggestion or apply it to your profile in one click.
 
-### 2. Frontend on Vercel
-1. On [Vercel](https://vercel.com/), import the repository and set **Root Directory** to `ai_interview_frontend` (uses [`vercel.json`](ai_interview_frontend/vercel.json)).
-2. Set environment variable:
-   - `VITE_API_BASE_URL` = `https://your-backend.onrender.com`
-3. Deploy, then update Render's `CORS_ORIGINS` with your exact Vercel URL.
+4. **Preview**
+   Check how your resume looks in a clean, ATS-friendly layout that updates live as you edit your profile.
 
-> **Notes for visitors:** AI outputs are suggestions and require review. Interview sessions live in server memory (free hosts may spin down after inactivity). Set `demoProfile.js` contact details to placeholders if you prefer not to publish personal contact info on a public demo.
+5. **Interview**
+   Practice resume-specific questions out loud or by typing. Questions are spoken with natural AI voice, your spoken answers are transcribed live in the browser (with optional cleanup that keeps your meaning intact), and you can skip, replay, or type anytime.
+
+6. **Report**
+   At the end of the interview, get an overall score, color-coded feedback for every answered and skipped question, sample answers, and practical notes on what to tighten next.
+
+## Tech Stack
+
+- **Frontend:** React, Vite, HTML/CSS (`Plus Jakarta Sans` + `Hanken Grotesk`), Vitest
+- **Backend:** Python, FastAPI, Pydantic
+- **AI & Speech:** OpenAI-compatible LLM API (works with Gemini/OpenAI), Gnani.ai TTS/STT, Web Speech API
+- **Deployment configs:** Render (`render.yaml`) and Vercel (`vercel.json`)
